@@ -91,14 +91,13 @@ const GERAIS=[
  {k:"obs",lb:"Observações gerais",t:"area"}];
 const CAMPOS=[
  {sec:"Medidas"},{k:"larg",lb:"Largura (m)",t:"num"},{k:"comp",lb:"Compr. (m)",t:"num"},{k:"pd",lb:"Pé-direito (m)",t:"num"},
- {k:"portas",lb:"Portas (quantidade e medidas)",t:"txt"},{k:"janelas",lb:"Janelas (quantidade, medidas e peitoril)",t:"txt"},
- {sec:"Acabamentos"},{k:"piso",lb:"Piso atual",t:"chips",op:["Cerâmica","Porcelanato","Madeira ou laminado","Vinílico","Cimento","Outro"]},
- {k:"pisoAcao",lb:"O piso vai",t:"chips",op:["Ficar","Ser trocado","A definir"]},
- {k:"teto",lb:"Teto",t:"chips",op:["Laje","Gesso","PVC","Madeira","Outro"]},
- {k:"parede",lb:"Paredes (pintura, revestimento, estado)",t:"txt"},
+ {sec:"Acabamentos"},{k:"piso",lb:"Piso atual",t:"sel",mais:1,op:["Cerâmica","Porcelanato","Madeira ou laminado","Vinílico","Cimento","Outro"]},
+ {k:"pisoAcao",lb:"O piso vai",t:"sel",op:["Ficar","Ser trocado","A definir"]},
+ {k:"teto",lb:"Teto",t:"sel",op:["Laje","Gesso","PVC","Madeira","Outro"]},
+ {k:"parede",lb:"Paredes",t:"sel",mais:1,op:["Pintura em bom estado","Pintura a refazer","Revestimento cerâmico","Textura","Papel de parede","Painel de madeira","Outro"]},
  {sec:"Instalações"},{k:"tomadas",lb:"Tomadas",t:"num"},{k:"interr",lb:"Interruptores",t:"num"},{k:"luz",lb:"Pontos de luz",t:"num"},
  {k:"hidr",lb:"Hidráulica no ambiente",t:"multi",op:["Água fria","Água quente","Esgoto","Ralo","Gás"]},
- {k:"ar",lb:"Ar-condicionado",t:"chips",op:["Não tem","Split instalado","Só infraestrutura"]},
+ {k:"ar",lb:"Ar-condicionado",t:"sel",op:["Não tem","Split instalado","Só infraestrutura"]},
  {sec:"Uso"},{k:"fica",lb:"O que fica (móveis, eletros, objetos)",t:"area"},{k:"obs",lb:"Observações",t:"area"}];
 
 let mcp=null,clientes=null,cliBusy="",db=null,assets=null,downloads=null,lista=[],L=null,aberto=-1,saveT=null,lastEdit=0,unsub=null,upAlvo=null,status="";
@@ -294,11 +293,14 @@ function medidas(a){
 const hoje=()=>new Date().toISOString().slice(0,10);
 const fmtData=d=>d?d.split("-").reverse().join("/"):"";
 
+function selHtml(c,x,i,attr){return `<label class="f" ${i?'style="margin-top:6px"':""}>${i?"":esc(c.lb)}<select data-sel="${c.k}" data-sat="${attr}"><option value="">Selecionar</option>${c.op.map(o=>`<option ${o===x?"selected":""}>${esc(o)}</option>`).join("")}</select></label>`}
 function campo(c,obj,attr){
  if(c.sec)return `<div class="sec">${esc(c.sec)}</div>`;
  const v=obj[c.k];
  if(c.t==="chips"||c.t==="multi"){const arr=c.t==="multi"?(v||[]):null;
   return `<label class="f">${esc(c.lb)}</label><div class="chips" style="margin-top:6px">${c.op.map(o=>`<button type="button" data-${attr}="${c.k}" data-v="${esc(o)}" data-m="${c.t==="multi"?1:""}" class="${(arr?arr.includes(o):v===o)?"on":""}">${esc(o)}</button>`).join("")}</div>`}
+ if(c.t==="sel"){const vals=String(v||"").split("; ").filter(Boolean);if(!vals.length)vals.push("");
+  return `<div data-selk="${c.k}">${vals.map((x,i)=>selHtml(c,x,i,attr)).join("")}${c.mais?`<button type="button" class="btn ghost sm" data-seladd="${c.k}" data-sat="${attr}" style="margin-top:6px">+ Adicionar</button>`:""}</div>`}
  if(c.t==="area")return `<label class="f">${esc(c.lb)}<textarea data-${attr}="${c.k}">${esc(v)}</textarea></label>`;
  return `<label class="f">${esc(c.lb)}<input data-${attr}="${c.k}" ${c.t==="num"?'inputmode="decimal"':""} value="${esc(v)}"></label>`;
 }
@@ -383,7 +385,7 @@ function telaLev(){
  <div class="prog"><i style="width:${tot?ok/tot*100:0}%"></i></div>
  ${L.ambientes.map((a,i)=>`<div class="amb"><button class="hd" data-tog="${i}"><b>${esc(a.nome)}</b><span class="tag">${esc(area(a))||"sem medidas"}</span><span class="tag ${a.ok?"ok":""}">${a.ok?"✓ conferido":(a.fotos||[]).length+" foto(s)"}</span><span>${aberto===i?"▴":"▾"}</span></button>
   ${aberto===i?`<div class="bd"><label class="f">Nome do ambiente<input data-a="nome" value="${esc(a.nome)}"></label>
-   ${CAMPOS.map(c=>c.k==="larg"?medidas(a):["comp","pd"].includes(c.k)?"":["tomadas","interr"].includes(c.k)?(c.k==="tomadas"?`<div class="g3">${["tomadas","interr","luz"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}</div>`:""):c.k==="luz"?"":campo(c,a,"a")).join("")}
+   ${CAMPOS.map(c=>c.k==="larg"?medidas(a):["comp","pd"].includes(c.k)?"":["tomadas","interr"].includes(c.k)?(c.k==="tomadas"?`<div class="g3">${["tomadas","interr","luz"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}</div>`:""):c.k==="luz"?"":c.k==="pisoAcao"?`<div class="g2">${campo(c,a,"a")}${campo(CAMPOS.find(x=>x.k==="teto"),a,"a")}</div>`:c.k==="teto"?"":campo(c,a,"a")).join("")}
    <div class="sec">Fotos</div>${fotosHtml(a.fotos,i)}
    <label class="chk"><input type="checkbox" data-ok="${i}" ${a.ok?"checked":""}> Ambiente conferido</label>
    <div class="row" style="margin-top:14px"><span></span><button class="btn ghost sm" data-delamb="${i}">Excluir ambiente</button></div></div>`:""}</div>`).join("")}
@@ -811,6 +813,7 @@ document.addEventListener("click",async e=>{
  if(t.hasAttribute("data-addparte")){const a=L.ambientes[aberto];a.partes=(a.partes||[]).concat({l:"",c:""});render();salvar();return}
  if(t.dataset.delparte!=null){const a=L.ambientes[aberto];a.partes.splice(+t.dataset.delparte,1);render();salvar();return}
  if(t.dataset.delamb!=null){if(t.dataset.sure){const [x]=L.ambientes.splice(+t.dataset.delamb,1);aberto=-1;render();salvar();if(assets)(x.fotos||[]).forEach(id=>assets.delete(id).catch(()=>{}))}else{t.dataset.sure=1;t.textContent="Toque de novo para excluir"}return}
+ if(t.dataset.seladd){const k=t.dataset.seladd,c=(CAMPOS.concat(typeof GERAIS!=="undefined"?GERAIS:[])).find(x=>x.k===k);if(c){const w=t.parentNode,i=w.querySelectorAll("select").length;t.insertAdjacentHTML("beforebegin",selHtml(c,"",i,t.dataset.sat));const sl=w.querySelectorAll("select");sl[sl.length-1].focus()}return}
  if(t.dataset.up!=null){upAlvo=t.dataset.up;$("file").click();return}
  const k=t.dataset.g||t.dataset.a;
  if(k&&t.dataset.v!=null){const o=t.dataset.g?L.gerais:L.ambientes[aberto];const v=t.dataset.v;
@@ -830,7 +833,7 @@ document.addEventListener("input",e=>{
  if(el.dataset.a&&aberto>=0){const a=L.ambientes[aberto];a[el.dataset.a]=el.value;salvar();
   if(["larg","comp","nome","areaManual"].includes(el.dataset.a)){const hd=document.querySelectorAll(".amb")[aberto+1].querySelector(".hd");hd.querySelector("b").textContent=a.nome;hd.querySelectorAll(".tag")[0].textContent=area(a)||"sem medidas"}return}
 });
-document.addEventListener("change",e=>{const el=e.target;if(el.dataset.abw&&L&&aberto>=0){const [g,i]=el.dataset.abw.split(":");cqx(L.ambientes[aberto])[g][+i].w=+el.value;salvar();croqDesenha();return}if(el.dataset.cqa!=null&&L&&aberto>=0){L.ambientes[aberto].croqui.segs[+el.dataset.cqa].a=+el.value;salvar();croqAtualiza(true);return}if(el.dataset.ok!=null&&L){L.ambientes[+el.dataset.ok].ok=el.checked;if(el.checked)aberto=-1;render();salvar()}});
+document.addEventListener("change",e=>{const el=e.target;if(el.dataset&&el.dataset.sel&&L){const w=el.closest("[data-selk]"),o=el.dataset.sat==="g"?L.gerais:L.ambientes[aberto];if(o&&w){o[el.dataset.sel]=[...w.querySelectorAll("select")].map(z=>z.value).filter(Boolean).join("; ");salvar()}return}if(el.dataset.abw&&L&&aberto>=0){const [g,i]=el.dataset.abw.split(":");cqx(L.ambientes[aberto])[g][+i].w=+el.value;salvar();croqDesenha();return}if(el.dataset.cqa!=null&&L&&aberto>=0){L.ambientes[aberto].croqui.segs[+el.dataset.cqa].a=+el.value;salvar();croqAtualiza(true);return}if(el.dataset.ok!=null&&L){L.ambientes[+el.dataset.ok].ok=el.checked;if(el.checked)aberto=-1;render();salvar()}});
 
 render();
 (async()=>{try{assets=await claude.use("assets")}catch(e){}if(L)render()})();
