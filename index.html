@@ -671,7 +671,7 @@ function ear(P){const idx=P.map((_,i)=>i),tri=[],ccw=areaAssin(P)>=0;let g=0;
 function gerarDae(){
  const geos=[],mats={parede:[.93,.91,.87,1],piso:[.78,.70,.58,1],vidro:[.55,.75,.9,.35],tomada:[.88,.66,0,1],agua:[.17,.48,.75,1],aguaq:[.85,.33,.17,1],ar:[.16,.62,.56,1],esgoto:[.48,.32,.19,1],luz:[.95,.76,.19,1],ralo:[.47,.47,.47,1]};
  const pulados=L.ambientes.filter(a=>!geom(a)).map(a=>a.nome),SS=salas(),esp=n(L.esp)||.15;
- for(const z of SS){const a=z.a,G=z.G,P=z.W,N=P.length,H=G.pd,TW=P.map((_,k)=>vizinha(SS,z,k,esp)?esp/2:esp),O=ofertaPoligono(P,TW);
+ for(const z of SS){const a=z.a,G=z.G,P=z.W,N=P.length,H=G.pd,TW=P.map((_,k)=>{const nb=vizInfo(SS,z,k,esp);return nb?(SS.indexOf(nb.o)>SS.indexOf(z)?esp:esp/2):esp}),O=ofertaPoligono(P,TW);
   const V=[],tris={};const add=(mat,v)=>{const b=V.length/3;for(const p of v)V.push(p[0],p[1],p[2]);(tris[mat]=tris[mat]||[]).push(...[0,1,2].map(i=>b+i))};
   const quad=(mat,q,cen)=>{const u=[q[1][0]-q[0][0],q[1][1]-q[0][1],q[1][2]-q[0][2]],v=[q[2][0]-q[0][0],q[2][1]-q[0][1],q[2][2]-q[0][2]];
    const nm=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const qc=[0,1,2].map(i=>(q[0][i]+q[1][i]+q[2][i]+q[3][i])/4);
@@ -683,11 +683,15 @@ function gerarDae(){
   // piso
   ear(P).forEach(tr=>{const v=tr.map(i=>[P[i][0],P[i][1],0]);add("piso",v);add("piso",[v[0],v[2],v[1]])});
   for(let k=0;k<N;k++){const {A,B,L:Lg,u}=paredeVet(P,k),nin=normalIn(P,u),no=[-nin[0],-nin[1]],T=TW[k];
-   const itens=G.aber.filter(x=>Math.min(+x.w||0,N-1)===k).map(x=>({s0:Math.max(0,n(x.d)),s1:Math.min(Lg,n(x.d)+n(x.l)),z0:x.t==="porta"?0:n(x.p),z1:Math.min(H,(x.t==="porta"?0:n(x.p))+n(x.h)),t:x.t})).filter(x=>x.s1-x.s0>.01).sort((a_,b_)=>a_.s0-b_.s0);
+   const nbv=vizInfo(SS,z,k,esp),pulaSolido=!!nbv&&SS.indexOf(nbv.o)<SS.indexOf(z);
+   const mk=(x,s0,s1)=>({s0:Math.max(0,s0),s1:Math.min(Lg,s1),z0:x.t==="porta"?0:n(x.p),z1:Math.min(H,(x.t==="porta"?0:n(x.p))+n(x.h)),t:x.t});
+   let itens=G.aber.filter(x=>Math.min(+x.w||0,N-1)===k).map(x=>mk(x,n(x.d),n(x.d)+n(x.l)));
+   if(nbv&&!pulaSolido){const GN=nbv.o.G,NN=nbv.o.W.length;GN.aber.filter(x=>Math.min(+x.w||0,NN-1)===nbv.fk).forEach(x=>{const a0=(n(x.d)-nbv.t0)/nbv.sg,a1=(n(x.d)+n(x.l)-nbv.t0)/nbv.sg;itens.push(mk(x,Math.min(a0,a1),Math.max(a0,a1)))})}
+   itens=itens.filter(x=>x.s1-x.s0>.01).sort((a_,b_)=>a_.s0-b_.s0);
    const pt=s=>[A[0]+u[0]*s,A[1]+u[1]*s],ex=(s,i)=>s<=1e-6?O[k]:s>=Lg-1e-6?O[(k+1)%N]:[pt(s)[0]+no[0]*T,pt(s)[1]+no[1]*T];
-   let s=0;const seg=(s0,s1,z0,z1,mat)=>{if(s1-s0>1e-4)prisma(mat||"parede",pt(s0),pt(s1),ex(s0),ex(s1),z0,z1)};
+   let s=0;const seg=(s0,s1,z0,z1,mat)=>{if(!pulaSolido&&s1-s0>1e-4)prisma(mat||"parede",pt(s0),pt(s1),ex(s0),ex(s1),z0,z1)};
    for(const it of itens){if(it.s0<s)continue;seg(s,it.s0,0,H);seg(it.s0,it.s1,0,it.z0);seg(it.s0,it.s1,it.z1,H);
-    if(it.t==="janela"){const a0=pt(it.s0),a1=pt(it.s1);const h=T/2;prisma("vidro",[a0[0]+no[0]*(h-.005),a0[1]+no[1]*(h-.005)],[a1[0]+no[0]*(h-.005),a1[1]+no[1]*(h-.005)],[a0[0]+no[0]*(h+.005),a0[1]+no[1]*(h+.005)],[a1[0]+no[0]*(h+.005),a1[1]+no[1]*(h+.005)],it.z0,it.z1)}
+    if(it.t==="janela"&&!pulaSolido){const a0=pt(it.s0),a1=pt(it.s1);const h=T/2;prisma("vidro",[a0[0]+no[0]*(h-.005),a0[1]+no[1]*(h-.005)],[a1[0]+no[0]*(h-.005),a1[1]+no[1]*(h-.005)],[a0[0]+no[0]*(h+.005),a0[1]+no[1]*(h+.005)],[a1[0]+no[0]*(h+.005),a1[1]+no[1]*(h+.005)],it.z0,it.z1)}
     s=it.s1}
    seg(s,Lg,0,H);
    G.pts.filter(x=>!x.free&&Math.min(+x.w||0,N-1)===k).forEach(x=>{const d=Math.min(Math.max(n(x.d),0),Lg),al=n(x.alt),a0=pt(Math.max(0,d-.045)),a1=pt(Math.min(Lg,d+.045)),mat=x.t==="tomada"||x.t==="interruptor"?"tomada":x.t;
@@ -744,6 +748,12 @@ function vizinha(S,z,k,esp){const w=paredes(z.W)[k];
   const s=(w.A[0]-fw.A[0])*fw.nin[0]+(w.A[1]-fw.A[1])*fw.nin[1];if(Math.abs(s+esp)>.04)continue;
   const t0=(w.A[0]-fw.A[0])*fw.u[0]+(w.A[1]-fw.A[1])*fw.u[1],t1=t0+(w.u[0]*fw.u[0]+w.u[1]*fw.u[1])*w.L;
   if(Math.min(Math.max(t0,t1),fw.L)-Math.max(Math.min(t0,t1),0)>.1)return true}}return false}
+function vizInfo(S,z,k,esp){const w=paredes(z.W)[k];
+ for(const o of S){if(o===z)continue;const F=paredes(o.W);for(let fk=0;fk<F.length;fk++){const fw=F[fk];
+  if(Math.abs(w.u[0]*fw.u[1]-w.u[1]*fw.u[0])>.03||w.nin[0]*fw.nin[0]+w.nin[1]*fw.nin[1]>-.9)continue;
+  const sd=(w.A[0]-fw.A[0])*fw.nin[0]+(w.A[1]-fw.A[1])*fw.nin[1];if(Math.abs(sd+esp)>.04)continue;
+  const t0=(w.A[0]-fw.A[0])*fw.u[0]+(w.A[1]-fw.A[1])*fw.u[1],sg=w.u[0]*fw.u[0]+w.u[1]*fw.u[1],t1=t0+sg*w.L;
+  if(Math.min(Math.max(t0,t1),fw.L)-Math.max(Math.min(t0,t1),0)>.1)return{o,fk,t0,sg}}}return null}
 let planSel=-1;
 function dentro(p,W){let c=false;for(let i=0,j=W.length-1;i<W.length;j=i++){if((W[i][1]>p[1])!==(W[j][1]>p[1])&&p[0]<(W[j][0]-W[i][0])*(p[1]-W[i][1])/(W[j][1]-W[i][1])+W[i][0])c=!c}return c}
 function plantaDesenha(){
