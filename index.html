@@ -47,7 +47,7 @@ input:focus,textarea:focus{outline:2px solid var(--terra);outline-offset:1px}
 .chk input{width:22px;height:22px;accent-color:var(--ok)}
 .prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:var(--ok)}
 .viewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
-.cqwrap{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}#cq{display:block;width:100%;height:300px;touch-action:none;cursor:crosshair}.cqrow{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}.cqrow b{text-align:center;color:var(--terra)}.btn:disabled{opacity:.4}
+.cqwrap{position:relative;margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}#cq{display:block;width:100%;height:360px;touch-action:none;cursor:crosshair}.cqrow{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}.cqrow b{text-align:center;color:var(--terra)}.btn:disabled{opacity:.4}.cqo{position:absolute;width:88px;height:38px;padding:4px 8px;text-align:center;font-weight:700;border:2px solid var(--terra);border-radius:10px;z-index:3;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 .viewer img{max-width:100%;max-height:78vh;border-radius:8px}
 
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
@@ -135,7 +135,7 @@ function croqDesenha(prev){
  const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
  const ink=cor("--ink"),mut=cor("--mut"),terra=cor("--terra"),line=cor("--line");
  g.strokeStyle=line;g.lineWidth=1;g.globalAlpha=.6;for(let x=0;x<W;x+=24){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=24){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}g.globalAlpha=1;
- const c=a.croqui||{segs:[]};const Ly=croqLayout(a,W,H,36,70,14);
+ const c=a.croqui||{segs:[]};const Ly=croqLayout(a,W,H,36,70,0);
  if(!c.segs.length&&!prev){g.fillStyle=mut;g.font="14px DM Sans,system-ui,sans-serif";g.textAlign="center";g.fillText("Arraste o dedo na direção da 1ª parede",W/2,H/2);g.fillText("e digite a medida abaixo",W/2,H/2+20)}
  if(Ly.pt.length>2&&(c.fechado||croqCompleto(a))){g.beginPath();Ly.pt.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=terra;g.globalAlpha=.12;g.fill();g.globalAlpha=1}
  g.lineWidth=3;g.lineJoin="round";g.lineCap="round";
@@ -144,7 +144,7 @@ function croqDesenha(prev){
  if(prev){g.beginPath();g.moveTo(e[0],e[1]);g.lineTo(e[0]+prev.dx,e[1]+prev.dy);g.strokeStyle=terra;g.lineWidth=3;g.setLineDash([4,5]);g.stroke();g.setLineDash([])}
  Ly.pt.forEach((p,i)=>{g.beginPath();g.arc(p[0],p[1],i===0?6:4,0,7);g.fillStyle=i===0?terra:ink;g.fill()});
  g.font="700 13px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
- Ly.lab.forEach(l=>{const w=g.measureText(l.t).width+10;g.fillStyle=cor("--card");g.fillRect(l.x-w/2,l.y-10,w,20);g.fillStyle=l.t==="?"?terra:(l.fecha?mut:ink);g.fillText(l.t,l.x,l.y)});
+ Ly.lab.forEach((l,i)=>{if(cv._edit===i)return;const vazio=l.t==="?",w=Math.max(g.measureText(l.t).width+16,vazio?34:0);g.fillStyle=cor("--card");g.strokeStyle=vazio?terra:line;g.lineWidth=vazio?2:1;g.beginPath();g.roundRect(l.x-w/2,l.y-12,w,24,8);g.fill();g.stroke();g.fillStyle=vazio?terra:(l.fecha?mut:ink);g.fillText(l.t,l.x,l.y)});
  croqAberDesenha(g,Ly,a);cv._ly=Ly;
 }
 function croqListaHtml(a){
@@ -165,17 +165,26 @@ function croqAtualiza(lista){
  const ar=$("cqar");if(ar)ar.innerHTML=croqCompleto(a)||n(a.areaManual)?`Área: <b>${area(a)}</b>`:(a.croqui&&a.croqui.segs.some(s=>!n(s.m))?"Digite a medida de todos os lados para calcular a área.":"");
  const hd=document.querySelectorAll(".amb")[aberto+1];if(hd){const t=hd.querySelector(".hd").querySelectorAll(".tag")[0];if(t)t.textContent=area(a)||"sem medidas"}
 }
+function croqEdita(i){const cv=$("cq");if(!cv||!cv._ly||aberto<0)return;const a=L.ambientes[aberto],sg=a&&a.croqui&&a.croqui.segs[i],l=cv._ly.lab[i];if(!sg||!l||l.fecha)return;
+ document.querySelectorAll(".cqo").forEach(e=>e.remove());cv._edit=i;croqDesenha();
+ const el=document.createElement("input");el.className="cqo";el.setAttribute("inputmode","decimal");el.placeholder="m";el.value=sg.m||"";
+ el.style.left=Math.min(Math.max(l.x-44,4),cv.clientWidth-92)+"px";el.style.top=Math.min(Math.max(l.y-19,4),cv.clientHeight-42)+"px";
+ cv.parentNode.appendChild(el);
+ el.addEventListener("input",()=>{sg.m=el.value;salvar();croqAtualiza(true)});
+ el.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();el.blur()}});
+ el.addEventListener("blur",()=>{setTimeout(()=>{el.remove();if(cv._edit===i){cv._edit=-1;croqDesenha()}},80)});
+ el.focus();if(el.select)el.select()}
 function croqInit(){
  const cv=$("cq");if(!cv)return;croqDesenha();let d=null;
  cv.addEventListener("pointerdown",e=>{d={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
  cv.addEventListener("pointermove",e=>{if(!d)return;croqDesenha({dx:e.clientX-d.x,dy:e.clientY-d.y})});
  const fim=e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d=null;const len=Math.hypot(dx,dy);
-  if(len<16){croqDesenha();return}
+  if(len<16){const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,Ly=cv._ly;let bi=-1,bd=34;if(Ly)Ly.lab.forEach((l,i)=>{const dd=Math.hypot(l.x-px,l.y-py);if(dd<bd&&!l.fecha){bd=dd;bi=i}});if(bi>=0)croqEdita(bi);else croqDesenha();return}
   const a=L.ambientes[aberto];a.croqui=a.croqui||{segs:[]};
   let ang=Math.atan2(-dy,dx)*180/Math.PI;if(ang<0)ang+=360;const r45=Math.round(ang/45)*45;ang=Math.abs(ang-r45)<=10?r45%360:Math.round(ang/5)*5%360;
   const s=cv._ly?cv._ly.s:40;const p=Math.max(.1,Math.round(len/s*20)/20);
   a.croqui.fechado=false;a.croqui.segs.push({a:ang,m:"",p});salvar();croqAtualiza(true);
-  const ins=document.querySelectorAll("#cqlist [data-cqm]");const u=ins[ins.length-1];if(u)u.focus()};
+  croqEdita(a.croqui.segs.length-1)};
  cv.addEventListener("pointerup",fim);cv.addEventListener("pointercancel",()=>{d=null;croqDesenha()});
 }
 function medidas(a){
@@ -183,7 +192,7 @@ function medidas(a){
  const pd=campo(CAMPOS.find(x=>x.k==="pd"),a,"a");
  if(a.formato!=="Irregular"&&a.formato!=="Desenhar")return fmt+`<div class="g3">${["larg","comp"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}${pd}</div>${area(a)?`<p class="mut" style="margin:6px 0 0">Área: <b>${area(a)}</b></p>`:""}`;
  if(a.formato==="Desenhar"){a.croqui=a.croqui||{segs:[]};
-  return fmt+`<p class="mut" style="margin:8px 0 0">Prancheta digital: arraste o dedo no sentido de cada parede (a linha gruda em 0°, 45° e 90°) e digite a medida. O desenho se forma e a área é calculada.</p><div id="laser" style="margin-top:8px">${Laser.html()}</div><div class="cqwrap"><canvas id="cq"></canvas></div><p class="mut" id="cqar" style="margin:6px 0 0"></p><div id="cqlist">${croqListaHtml(a)}</div><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
+  return fmt+`<p class="mut" style="margin:8px 0 0">Prancheta: arraste o dedo no sentido de cada parede (a linha gruda em 0°, 45° e 90°). A medida aparece sobre a linha para você digitar na hora. Toque em uma medida para corrigir.</p><div id="laser" style="margin-top:8px">${Laser.html()}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
  const partes=a.partes&&a.partes.length?a.partes:[{l:"",c:""}];a.partes=partes;
  return fmt+`<p class="mut" style="margin:8px 0 0">Divida o ambiente em retângulos (um L vira 2 partes) e meça cada um. Tire também uma foto do croqui com a medida de cada parede.</p>
  ${partes.map((p,j)=>`<div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px"><label class="f">Parte ${j+1}: largura<input data-parte="${j}:l" inputmode="decimal" value="${esc(p.l)}"></label><label class="f">comprimento<input data-parte="${j}:c" inputmode="decimal" value="${esc(p.c)}"></label>${partes.length>1?`<button class="btn ghost sm" data-delparte="${j}" title="Remover parte" style="min-height:46px">×</button>`:"<span></span>"}</div>`).join("")}
@@ -466,8 +475,10 @@ function gerarDxf(un){
  const circ=(l,x,y,r)=>E(0,"CIRCLE",8,l,10,fx(x),20,fx(y),30,0,40,(r*f).toFixed(3));
  const arc=(l,x,y,r,a0,a1)=>E(0,"ARC",8,l,10,fx(x),20,fx(y),30,0,40,(r*f).toFixed(3),50,a0.toFixed(2),51,a1.toFixed(2));
  const pulados=L.ambientes.filter(a=>!geom(a)).map(a=>a.nome);
- for(const z of salas()){const a=z.a,G=z.G,Q=z.W,N=Q.length;
+ const SS=salas(),esp=n(L.esp)||.15;
+ for(const z of SS){const a=z.a,G=z.G,Q=z.W,N=Q.length,OQ=ofertaPoligono(Q,esp);
   for(let k=0;k<N;k++){const {A,B,L:Lg,u}=paredeVet(Q,k);line("BB_PAREDE",A[0],A[1],B[0],B[1]);
+   if(!vizinha(SS,z,k,esp)){const O1=OQ[k],O2=OQ[(k+1)%N];line("BB_PAREDE",O1[0],O1[1],O2[0],O2[1])}
    const nin=normalIn(Q,u);txt("BB_COTA",(A[0]+B[0])/2-nin[0]*.25-.15,(A[1]+B[1])/2-nin[1]*.25-.04,.08,f2(Lg).replace(",","."),Math.atan2(u[1],u[0])*180/Math.PI)}
   const cx=Q.reduce((t,p)=>t+p[0],0)/N,cy=Q.reduce((t,p)=>t+p[1],0)/N;txt("BB_TEXTO",cx-.5,cy+.1,.12,a.nome);txt("BB_TEXTO",cx-.5,cy-.15,.08,"Area "+area(a).replace(",",".")+"  PD "+f2(G.pd));
   const rl=rotulos(G.aber,ABR),rp=rotulos(G.pts,PTS);
@@ -587,10 +598,14 @@ function plantaDesenha(){
  const all=S.flatMap(z=>z.W),b=bbox(all),pad=28,s=Math.min((Wd-2*pad)/Math.max(b.x1-b.x0,1),(Ht-2*pad)/Math.max(b.y1-b.y0,1),90);
  const ox=(Wd-(b.x1-b.x0)*s)/2-b.x0*s,oy=(Ht+(b.y1-b.y0)*s)/2+b.y0*s;cv._tf={s,ox,oy};
  const X=p=>[ox+p[0]*s,oy-p[1]*s];g.lineJoin="round";
- S.forEach(z=>{const sel=z.i===planSel,pts=z.W.map(X);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.globalAlpha=sel?.28:.12;g.fillStyle=terra;g.fill();g.globalAlpha=1;g.lineWidth=sel?4:3;g.strokeStyle=sel?terra:ink;g.stroke()});
+ const esp=n(L.esp)||.15;g.fillStyle=ink;
+ S.forEach(z=>{const O=ofertaPoligono(z.W,esp).map(X);g.beginPath();O.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill()});
+ S.forEach(z=>{const sel=z.i===planSel,pts=z.W.map(X);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=card;g.fill();g.globalAlpha=sel?.3:.1;g.fillStyle=terra;g.fill();g.globalAlpha=1;if(sel){g.lineWidth=2;g.strokeStyle=terra;g.stroke()}});
  S.forEach(z=>{const c=cqx(z.a),N=z.W.length;(c.aber||[]).forEach(x=>{const k=Math.min(+x.w||0,N-1),A=z.W[k],B=z.W[(k+1)%N],L_=Math.hypot(B[0]-A[0],B[1]-A[1])||1,u=[(B[0]-A[0])/L_,(B[1]-A[1])/L_],d0=Math.min(n(x.d),L_),d1=Math.min(d0+n(x.l),L_),p=X([A[0]+u[0]*d0,A[1]+u[1]*d0]),q=X([A[0]+u[0]*d1,A[1]+u[1]*d1]);
    g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineWidth=6;g.lineCap="butt";g.strokeStyle=x.t==="porta"?"#a4482f":"#3a7ca5";g.stroke()})});
- g.font="700 12px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
+ g.font="500 11px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillStyle=mut;
+ S.forEach(z=>{const N=z.W.length;for(let k=0;k<N;k++){const {A,B,L:Lg,u}=paredeVet(z.W,k);if(Lg*cv._tf.s<34)continue;const nn=normalIn(z.W,u),m=X([(A[0]+B[0])/2,(A[1]+B[1])/2]);g.save();g.translate(m[0]+nn[0]*10,m[1]-nn[1]*10);let ang=-Math.atan2(u[1],u[0]);if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI;g.rotate(ang);g.fillText(f2(Lg),0,0);g.restore()}});
+ g.font="700 12px DM Sans,system-ui,sans-serif";g.fillStyle=ink;
  S.forEach(z=>{const c=X([z.W.reduce((t,p)=>t+p[0],0)/z.W.length,z.W.reduce((t,p)=>t+p[1],0)/z.W.length]);const t=z.a.nome,w=g.measureText(t).width+10;g.fillStyle=card;g.globalAlpha=.85;g.fillRect(c[0]-w/2,c[1]-9,w,18);g.globalAlpha=1;g.fillStyle=ink;g.fillText(t,c[0],c[1])})
 }
 function plantaInit(){
