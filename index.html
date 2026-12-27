@@ -149,7 +149,7 @@ function croqDesenha(prev){
  Ly.pt.forEach((p,i)=>{g.beginPath();g.arc(p[0],p[1],i===0?6:4,0,7);g.fillStyle=i===0?terra:ink;g.fill()});
  g.font="700 13px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
  Ly.lab.forEach((l,i)=>{if(cv._edit===i)return;const vazio=l.t==="?",w=Math.max(g.measureText(l.t).width+16,vazio?34:0);g.save();g.translate(l.x,l.y);g.rotate(l.ang||0);g.fillStyle=cor("--card");g.strokeStyle=vazio?terra:line;g.lineWidth=vazio?2:1;g.beginPath();g.roundRect(-w/2,-12,w,24,8);g.fill();g.stroke();g.fillStyle=vazio?terra:(l.fecha?mut:ink);g.fillText(l.t,0,0);g.restore()});
- cv._pills=[];croqAberDesenha(g,Ly,a);cv._ly=Ly;
+ cv._pills=[];croqAberDesenha(g,Ly,a);croqParedeDesenha(g,Ly,a);cv._ly=Ly;
 }
 function croqListaHtml(a){
  const c=a.croqui||{segs:[]};const extra=aberHtml(a);
@@ -178,6 +178,16 @@ function croqEdita(i){const cv=$("cq");if(!cv||!cv._ly||aberto<0)return;const a=
  el.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();el.blur()}});
  el.addEventListener("blur",()=>{setTimeout(()=>{el.remove();if(cv._edit===i){cv._edit=-1;croqDesenha()}},80)});
  el.focus();if(el.select)el.select()}
+let modoPar=false;
+function croqParedeDesenha(g,Ly,a){const cv=$("cq"),c=cqx(a),i=cv._selW;if(!modoPar||i==null||!c.segs[i])return;const e=Ly.edges.find(z=>z[2]===i);if(!e)return;
+ const [p,q]=e,ink=cor("--ink"),card=cor("--card"),line=cor("--line"),bad=cor("--bad")||"#c0392b",terra=cor("--terra");
+ g.save();g.lineCap="round";g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineWidth=9;g.globalAlpha=.3;g.strokeStyle=terra;g.stroke();g.globalAlpha=1;g.font="700 11px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
+ const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,cx=Ly.pt.reduce((t,z)=>t+z[0],0)/Ly.pt.length,cy=Ly.pt.reduce((t,z)=>t+z[1],0)/Ly.pt.length;let nx=cx-mx,ny=cy-my;const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;
+ const pill=(t,x,y,o)=>{const w=Math.max(g.measureText(t).width+14,32);g.fillStyle=card;g.strokeStyle=o.bd||terra;g.lineWidth=1.5;g.beginPath();g.roundRect(x-w/2,y-11,w,22,7);g.fill();g.stroke();g.fillStyle=o.bd||terra;g.fillText(t,x,y+.5);cv._pills.push({x,y,w,h:22,key:"w"+i+t,act:o.act})};
+ const sg=c.segs[i],dd=(DIRS.find(d=>d[0]===sg.a)||[0,Math.round(sg.a)+"°"])[1].split(" ")[0];
+ pill("↻ "+dd,mx+nx*30-28,my+ny*30,{act:()=>{sg.a=(Math.round(sg.a/45)*45+45)%360;salvar();croqAtualiza(true)}});
+ pill("×",mx+nx*30+28,my+ny*30,{bd:bad,act:()=>{c.segs.splice(i,1);c.aber=c.aber.filter(x=>(+x.w||0)!==i);c.pts=c.pts.filter(x=>x.free||(+x.w||0)!==i);c.aber.forEach(x=>{if((+x.w||0)>i)x.w=(+x.w)-1});c.pts.forEach(x=>{if(!x.free&&(+x.w||0)>i)x.w=(+x.w)-1});cv._selW=null;salvar();croqAtualiza(true)}});
+ g.restore()}
 function croqCampoEdita(p){const cv=$("cq");if(!cv)return;document.querySelectorAll(".cqo").forEach(e=>e.remove());cv._editKey=p.key;croqDesenha();
  const el=document.createElement("input");el.className="cqo";el.setAttribute("inputmode","decimal");el.placeholder="m";el.value=p.val;
  el.style.left=Math.min(Math.max(p.x-44,4),cv.clientWidth-92)+"px";el.style.top=Math.min(Math.max(p.y-19,4),cv.clientHeight-42)+"px";
@@ -242,17 +252,18 @@ function croqAchaItem(px,py,raio){
 function croqToque(e){
  const cv=$("cq"),a=L.ambientes[aberto];a.croqui=a.croqui||{segs:[]};const c=a.croqui,Ly=cv._ly;
  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
- for(const p of (cv._pills||[]).slice().reverse()){if(Math.abs(px-p.x)<=p.w/2+3&&Math.abs(py-p.y)<=p.h/2+5){if(p.del){const cc=cqx(a);cc[p.g].splice(p.i,1);cv._sel=null;salvar();croqAtualiza(true)}else croqCampoEdita(p);return}}
+ for(const p of (cv._pills||[]).slice().reverse()){if(Math.abs(px-p.x)<=p.w/2+3&&Math.abs(py-p.y)<=p.h/2+5){if(p.act){p.act();return}if(p.del){const cc=cqx(a);cc[p.g].splice(p.i,1);cv._sel=null;salvar();croqAtualiza(true)}else croqCampoEdita(p);return}}
  const ex=croqAchaItem(px,py,cv._tool?14:20);if(ex){cv._sel={g:ex.g,i:ex.i};croqDesenha();return}
  if(cv._sel&&!cv._tool){cv._sel=null;croqDesenha();return}
  if(cv._tool){croqColoca(px,py);return}
  let bi=-1,bd=28;if(Ly)Ly.lab.forEach((l,i)=>{const dd=Math.hypot(l.x-px,l.y-py);if(dd<bd&&!l.fecha){bd=dd;bi=i}});
  if(bi>=0){croqEdita(bi);return}
+ if(modoPar&&Ly){let bw=null,bd2=22;Ly.edges.forEach(([p,q,i])=>{if(i<0)return;const r=distSeg(px,py,p,q);if(r.d<bd2){bd2=r.d;bw=i}});cv._selW=bw;croqDesenha();return}
  if(c.fechado){croqDesenha();return}
  if(c.segs.length>=2&&Ly&&Math.hypot(Ly.pt[0][0]-px,Ly.pt[0][1]-py)<26){c.fechado=true;salvar();croqAtualiza(true);const j=c.segs.findIndex(s=>!n(s.m));if(j>=0)croqEdita(j);return}
  if(!c.segs.length){if(!cv._start){cv._start=[px,py];croqDesenha();return}const st=cv._start;cv._start=null;if(Math.hypot(px-st[0],py-st[1])>=16)croqAddSeg(px-st[0],py-st[1]);else croqDesenha();return}
  const en=Ly.pt[Ly.pt.length-1];if(Math.hypot(px-en[0],py-en[1])>=16)croqAddSeg(px-en[0],py-en[1]);else croqDesenha()}
-if(!window._cqFora){window._cqFora=1;document.addEventListener("pointerdown",e=>{const cv=$("cq");if(!cv||!cv._sel)return;if(e.target.closest&&(e.target.closest(".cqwrap")||e.target.closest(".cqo")||e.target.closest("[data-cqtool]")))return;cv._sel=null;cv._editKey=null;document.querySelectorAll(".cqo").forEach(x=>x.remove());croqDesenha()},true)}
+if(!window._cqFora){window._cqFora=1;document.addEventListener("pointerdown",e=>{const cv=$("cq");if(!cv||(!cv._sel&&cv._selW==null))return;if(e.target.closest&&(e.target.closest(".cqwrap")||e.target.closest(".cqo")||e.target.closest("[data-cqtool]")))return;cv._sel=null;cv._selW=null;cv._editKey=null;document.querySelectorAll(".cqo").forEach(x=>x.remove());croqDesenha()},true)}
 function croqInit(){
  const cv=$("cq");if(!cv)return;croqDesenha();let d=null;
  cv.addEventListener("pointerdown",e=>{d={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
@@ -268,7 +279,7 @@ function medidas(a){
  const pd=campo(CAMPOS.find(x=>x.k==="pd"),a,"a");
  if(a.formato!=="Irregular"&&a.formato!=="Desenhar")return fmt+`<div class="g3">${["larg","comp"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}${pd}</div>${area(a)?`<p class="mut" style="margin:6px 0 0">Área: <b>${area(a)}</b></p>`:""}`;
  if(a.formato==="Desenhar"){a.croqui=a.croqui||{segs:[]};
-  return fmt+`<p class="mut" style="margin:8px 0 0">Prancheta: toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir. Toque em uma porta, janela ou ponto para ver as cotas e alterar na própria tela.</p><div id="laser" style="margin-top:8px">${Laser.html()}</div><label class="f" style="margin-top:10px">Colocar no desenho (toque no botão e depois na parede; ralo e luz, dentro do ambiente)</label><div class="chips add" style="margin-top:4px">${Object.keys(ABR).map(k=>`<button type="button" data-cqtool="aber:${k}">${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).map(k=>`<button type="button" data-cqtool="pts:${k}">${PTS[k].nome}</button>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
+  return fmt+`<p class="mut" style="margin:8px 0 0">Prancheta: toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir. Toque em uma porta, janela ou ponto para ver as cotas e alterar na própria tela.</p><div id="laser" style="margin-top:8px">${Laser.html()}</div><label class="f" style="margin-top:10px">Colocar no desenho (toque no botão e depois na parede; ralo e luz, dentro do ambiente)</label><div class="chips add" style="margin-top:4px">${Object.keys(ABR).map(k=>`<button type="button" data-cqtool="aber:${k}">${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).map(k=>`<button type="button" data-cqtool="pts:${k}">${PTS[k].nome}</button>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button><button class="btn ghost sm" data-cq="modo">${modoPar?"Concluir edição":"Editar paredes"}</button><button class="btn ghost sm" data-cq="reabrir">Continuar desenhando</button></div></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
  const partes=a.partes&&a.partes.length?a.partes:[{l:"",c:""}];a.partes=partes;
  return fmt+`<p class="mut" style="margin:8px 0 0">Divida o ambiente em retângulos (um L vira 2 partes) e meça cada um. Tire também uma foto do croqui com a medida de cada parede.</p>
  ${partes.map((p,j)=>`<div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px"><label class="f">Parte ${j+1}: largura<input data-parte="${j}:l" inputmode="decimal" value="${esc(p.l)}"></label><label class="f">comprimento<input data-parte="${j}:c" inputmode="decimal" value="${esc(p.c)}"></label>${partes.length>1?`<button class="btn ghost sm" data-delparte="${j}" title="Remover parte" style="min-height:46px">×</button>`:"<span></span>"}</div>`).join("")}
@@ -790,6 +801,8 @@ document.addEventListener("click",async e=>{
  if(t.dataset.cq&&aberto>=0){const a=L.ambientes[aberto];a.croqui=a.croqui||{segs:[]};const c=a.croqui;
   if(t.dataset.cq==="undo"){c.segs.pop();c.fechado=false}
   else if(t.dataset.cq==="fechar"){c.fechado=!c.fechado}
+  else if(t.dataset.cq==="modo"){modoPar=!modoPar;const cv=$("cq");if(cv)cv._selW=null;t.textContent=modoPar?"Concluir edição":"Editar paredes";setStatus(modoPar?"Toque em uma parede para girar ou excluir":"");croqDesenha();return}
+  else if(t.dataset.cq==="reabrir"){c.fechado=false;modoPar=false;const cv=$("cq");if(cv)cv._selW=null;setStatus("Toque no próximo canto para continuar a partir do último ponto")}
   else if(t.dataset.cq==="limpar"){if(t.dataset.sure){c.segs=[];c.fechado=false}else{t.dataset.sure=1;t.textContent="Toque de novo";return}}
   salvar();croqAtualiza(true);return}
  if(t.hasAttribute("data-addparte")){const a=L.ambientes[aberto];a.partes=(a.partes||[]).concat({l:"",c:""});render();salvar();return}
