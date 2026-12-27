@@ -43,6 +43,17 @@ input:focus,textarea:focus{outline:2px solid var(--terra);outline-offset:1px}
 .tag.ok{background:var(--okbg);color:var(--ok)}
 .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:8px}
 .fotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;cursor:pointer}
+.lock{pointer-events:none;opacity:.6;user-select:none}.lock .fotos img,.lock .pano button[data-pano^="ver"]{pointer-events:auto}.lock .pano{opacity:1}
+.pano img{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:8px;display:block}
+.up.wide{width:100%;aspect-ratio:auto!important;padding:14px!important;margin-top:8px}.up.wide small{color:var(--mut);font-size:12px}
+.pv{position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column;color:#fff;font:14px system-ui,sans-serif}
+.pv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pv .hud{position:absolute;inset:0;width:100%;height:100%}
+.pv .top{position:absolute;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}
+.pv .bot{position:absolute;bottom:0;left:0;right:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;justify-content:space-between;align-items:center}
+.pvb{border:1px solid #fff8;background:#0008;color:#fff;border-radius:12px;padding:10px 16px;font:inherit;min-height:44px}.pvb.on{background:#fff;color:#000}.pvb:disabled{opacity:.4}
+.pvc{width:100%;flex:1;min-height:0;touch-action:none;display:block}
+.pvi{margin:auto;padding:24px;max-width:420px}.pvi .row{display:flex;gap:10px;justify-content:space-between;margin-top:16px}.mut2{opacity:.7;font-size:13px}
+.pvs{position:absolute;left:0;right:0;bottom:70px;padding:10px 16px;background:#000a;display:flex;flex-direction:column;gap:6px}.pvs input{width:100%}
 .fotos .up{aspect-ratio:1;border:1px dashed var(--line);border-radius:8px;display:grid;place-items:center;color:var(--mut);font-size:13px;text-align:center;cursor:pointer;padding:4px}
 .sec{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--terra);margin:18px 0 0;font-weight:700}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
@@ -316,6 +327,7 @@ function campo(c,obj,attr){
  if(c.t==="area")return `<label class="f">${esc(c.lb)}<textarea data-${attr}="${c.k}">${esc(v)}</textarea></label>`;
  return `<label class="f">${esc(c.lb)}<input data-${attr}="${c.k}" ${c.t==="num"?'inputmode="decimal"':""} value="${esc(v)}"></label>`;
 }
+function panoHtml(a,i){if(!assets)return"";return a.pano?`<div class="pano"><img src="/_blob/${esc(a.pano)}" alt="360" loading="lazy"><div class="row" style="margin-top:6px"><button class="btn sm" data-pano="ver:${i}">Ver 360º</button><span><button class="btn ghost sm" data-pano="cap:${i}">Refazer</button> <button class="btn ghost sm" data-pano="del:${i}">Excluir</button></span></div></div>`:`<button class="up wide" data-pano="cap:${i}">+ Capturar 360º<br><small>30 fotos guiadas, celular em pé</small></button>`}
 function fotosHtml(arr,alvo){
  return `<div class="fotos">${(arr||[]).map((id,i)=>`<img src="/_blob/${esc(id)}" alt="Foto ${i+1}" loading="lazy" data-ver="${alvo}:${i}">`).join("")}${assets?`<button class="up" data-up="${alvo}">+ Foto</button>`:""}</div>${assets?"":`<p class="mut">Para adicionar fotos, abra com acesso de edição.</p>`}`;
 }
@@ -397,11 +409,11 @@ function telaLev(){
  <div class="row" style="margin-top:22px"><h2>Ambientes</h2><span class="mut">${ok} de ${tot} conferidos</span></div>
  <div class="prog"><i style="width:${tot?ok/tot*100:0}%"></i></div>
  ${L.ambientes.map((a,i)=>`<div class="amb"><button class="hd" data-tog="${i}"><b>${esc(a.nome)}</b><span class="tag">${esc(area(a))||"sem medidas"}</span><span class="tag ${a.ok?"ok":""}">${a.ok?"✓ conferido":(a.fotos||[]).length+" foto(s)"}</span><span>${aberto===i?"▴":"▾"}</span></button>
-  ${aberto===i?`<div class="bd"><label class="f">Nome do ambiente<input data-a="nome" value="${esc(a.nome)}"></label>
+  ${aberto===i?`<div class="bd"><div class="${a.ok?"lock":""}"><label class="f">Nome do ambiente<input data-a="nome" value="${esc(a.nome)}"></label>
    ${CAMPOS.map(c=>c.k==="larg"?medidas(a):["comp","pd"].includes(c.k)?"":["tomadas","interr"].includes(c.k)?(c.k==="tomadas"?`<div class="g3">${["tomadas","interr","luz"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}</div>`:""):c.k==="luz"?"":c.k==="pisoAcao"?`<div class="g2">${campo(c,a,"a")}${campo(CAMPOS.find(x=>x.k==="teto"),a,"a")}</div>`:c.k==="teto"?"":campo(c,a,"a")).join("")}
-   <div class="sec">Fotos</div>${fotosHtml(a.fotos,i)}
-   <label class="chk"><input type="checkbox" data-ok="${i}" ${a.ok?"checked":""}> Ambiente conferido</label>
-   <div class="row" style="margin-top:14px"><span></span><button class="btn ghost sm" data-delamb="${i}">Excluir ambiente</button></div></div>`:""}</div>`).join("")}
+   <div class="sec">Fotos</div>${fotosHtml(a.fotos,i)}<div class="sec">Foto 360º</div>${panoHtml(a,i)}
+   </div>${a.ok?`<div class="row" style="margin-top:14px"><span class="mut">✓ Ambiente conferido e travado</span><button class="btn sm" data-reabrir="${i}">Alterar ambiente</button></div>`:`<label class="chk"><input type="checkbox" data-ok="${i}"> Ambiente conferido</label>
+   <div class="row" style="margin-top:14px"><span></span><button class="btn ghost sm" data-delamb="${i}">Excluir ambiente</button></div>`}</div>`:""}</div>`).join("")}
  <div class="card"><label class="f" for="novoAmb">Adicionar ambiente</label><div style="display:flex;gap:8px;margin-top:6px"><select id="novoAmb" style="flex:1;min-width:0">${TIPOS.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select><button type="button" class="btn" data-addsel="1" style="flex:none">+ Adicionar</button></div></div>
  ${plantaHtml()}
  ${exportHtml()}
@@ -443,6 +455,149 @@ $("file").addEventListener("change",async e=>{
   try{const b=await comprimir(f);const r=await assets.upload(b);alvoObj(al).fotos.push(r.id);render()}catch(err){setStatus("Erro ao enviar foto: "+(err&&err.code||"tente de novo"));console.warn(err);return}}
  salvar();
 });
+
+// ---------- 360º ----------
+const P360={dim:(()=>{try{return +localStorage.getItem("bb_camfov")||65}catch(e){return 65}})()};
+const d2r=Math.PI/180;
+function rotM(a,b,g){a*=d2r;b*=d2r;g*=d2r;const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cg=Math.cos(g),sg=Math.sin(g);
+ return [[ca*cg-sa*sb*sg,-sa*cb,ca*sg+sa*sb*cg],[sa*cg+ca*sb*sg,ca*cb,sa*sg-ca*sb*cg],[-cb*sg,sb,cb*cg]]}
+const fwdR=R=>[-R[0][2],-R[1][2],-R[2][2]];
+const dirYP=(y,p)=>{y*=d2r;p*=d2r;return[Math.sin(y)*Math.cos(p),Math.cos(y)*Math.cos(p),Math.sin(p)]};
+const angV=(u,v)=>Math.acos(Math.max(-1,Math.min(1,u[0]*v[0]+u[1]*v[1]+u[2]*v[2])))/d2r;
+const tick=()=>new Promise(r=>setTimeout(r,0));
+function alvos360(y0){const t=[];for(let k=0;k<12;k++)t.push([y0+k*30,0]);for(let k=0;k<8;k++)t.push([y0+15+k*45,45]);for(let k=0;k<8;k++)t.push([y0+15+k*45,-45]);t.push([y0,89],[y0,-89]);return t.map(([y,p])=>({yaw:y,pitch:p,dir:dirYP(y,p),ok:false}))}
+async function costurar360(frames,fovDeg,W,prog){
+ const H=W/2,N=W*H,acc=new Float32Array(N*4);
+ const sl=new Float32Array(W),cl=new Float32Array(W),sL=new Float32Array(H),cL=new Float32Array(H);
+ for(let i=0;i<W;i++){const o=((i+.5)/W)*2*Math.PI-Math.PI;sl[i]=Math.sin(o);cl[i]=Math.cos(o)}
+ for(let j=0;j<H;j++){const o=(.5-(j+.5)/H)*Math.PI;sL[j]=Math.sin(o);cL[j]=Math.cos(o)}
+ for(let fi=0;fi<frames.length;fi++){
+  const fr=frames[fi],vw=fr.cv.width,vh=fr.cv.height,px=fr.cv.getContext("2d").getImageData(0,0,vw,vh).data;
+  const R=fr.R,f=(Math.max(vw,vh)/2)/Math.tan(fovDeg*Math.PI/360),fw=fwdR(R);
+  const cosLim=Math.cos(Math.atan(Math.hypot(vw,vh)/2/f)+.05);
+  const r00=R[0][0],r10=R[1][0],r20=R[2][0],r01=R[0][1],r11=R[1][1],r21=R[2][1],r02=R[0][2],r12=R[1][2],r22=R[2][2];
+  for(let j=0;j<H;j++){const cj=cL[j],sj=sL[j];
+   for(let i=0;i<W;i++){
+    const d0=cj*sl[i],d1=cj*cl[i],d2=sj;
+    if(d0*fw[0]+d1*fw[1]+d2*fw[2]<cosLim)continue;
+    const dep=-(r02*d0+r12*d1+r22*d2);if(dep<=1e-6)continue;
+    const x=vw/2+(r00*d0+r10*d1+r20*d2)/dep*f,y=vh/2-(r01*d0+r11*d1+r21*d2)/dep*f;
+    if(x<0||y<0||x>=vw-1||y>=vh-1)continue;
+    const nx=1-Math.abs(x/vw*2-1),ny=1-Math.abs(y/vh*2-1),w=nx*ny;
+    const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,p=(y0*vw+x0)*4,q=p+vw*4;
+    const k=(j*W+i)*4,a=(1-fx)*(1-fy),b=fx*(1-fy),c=(1-fx)*fy,e=fx*fy;
+    acc[k]+=w*(px[p]*a+px[p+4]*b+px[q]*c+px[q+4]*e);
+    acc[k+1]+=w*(px[p+1]*a+px[p+5]*b+px[q+1]*c+px[q+5]*e);
+    acc[k+2]+=w*(px[p+2]*a+px[p+6]*b+px[q+2]*c+px[q+6]*e);
+    acc[k+3]+=w;
+   }}
+  if(prog)prog(fi+1,frames.length);await tick();
+ }
+ const out=document.createElement("canvas");out.width=W;out.height=H;const ctx=out.getContext("2d"),im=ctx.createImageData(W,H),o=im.data;
+ for(let n=0;n<N;n++){const k=n*4,w=acc[k+3];if(w>0){o[k]=acc[k]/w;o[k+1]=acc[k+1]/w;o[k+2]=acc[k+2]/w}else{o[k]=o[k+1]=o[k+2]=28}o[k+3]=255}
+ ctx.putImageData(im,0,0);return out;
+}
+function mkViewer360(src){
+ const el=document.createElement("canvas");el.className="pvc";let yaw=0,pitch=0,fov=80,SW=0,SH=0,sd=null,raf=0;
+ function setSource(c){SW=c.width;SH=c.height;sd=c.getContext("2d").getImageData(0,0,SW,SH).data;draw()}
+ function draw(){if(!sd)return;const cw=el.clientWidth||480,ch=el.clientHeight||320,w=Math.min(480,cw),h=Math.max(2,Math.round(w*ch/cw));
+  if(el.width!==w||el.height!==h){el.width=w;el.height=h}
+  const ctx=el.getContext("2d"),im=ctx.createImageData(w,h),o=im.data,t=Math.tan(fov*d2r/2),ty=t*h/w;
+  const sy=Math.sin(yaw*d2r),cy=Math.cos(yaw*d2r),sp=Math.sin(pitch*d2r),cp=Math.cos(pitch*d2r);
+  const f0=sy*cp,f1=cy*cp,f2=sp,r0=cy,r1=-sy,u0=-sy*sp,u1=-cy*sp,u2=cp;
+  for(let y=0;y<h;y++){const py=(1-(y+.5)/h*2)*ty;for(let x=0;x<w;x++){const px=((x+.5)/w*2-1)*t;
+   const d0=f0+r0*px+u0*py,d1=f1+r1*px+u1*py,d2=f2+u2*py,n=Math.sqrt(d0*d0+d1*d1+d2*d2);
+   let sx=Math.floor((Math.atan2(d0,d1)/(2*Math.PI)+.5)*SW);if(sx>=SW)sx=SW-1;if(sx<0)sx=0;
+   let sY=Math.floor((.5-Math.asin(d2/n)/Math.PI)*SH);if(sY>=SH)sY=SH-1;if(sY<0)sY=0;
+   const k=(y*w+x)*4,s=(sY*SW+sx)*4;o[k]=sd[s];o[k+1]=sd[s+1];o[k+2]=sd[s+2];o[k+3]=255}}
+  ctx.putImageData(im,0,0)}
+ const ask=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+ let drag=null;
+ el.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)});
+ el.addEventListener("pointermove",e=>{if(!drag)return;const k=fov/(el.clientWidth||480);yaw-=(e.clientX-drag.x)*k;pitch=Math.max(-89,Math.min(89,pitch+(e.clientY-drag.y)*k));drag={x:e.clientX,y:e.clientY};ask()});
+ el.addEventListener("pointerup",()=>{drag=null});
+ el.addEventListener("wheel",e=>{e.preventDefault();fov=Math.max(30,Math.min(110,fov+e.deltaY*.05));ask()},{passive:false});
+ addEventListener("resize",ask);
+ if(src)setSource(src);
+ return{el,setSource,zoom:d=>{fov=Math.max(30,Math.min(110,fov+d));ask()},draw,ask};
+}
+function abrirPv(){const v=document.createElement("div");v.className="pv";document.body.appendChild(v);return v}
+async function ver360(id){
+ const v=abrirPv();v.innerHTML=`<div class="top">Arraste para girar</div><div class="bot"><button class="pvb" data-x>Fechar</button><span><button class="pvb" data-z="8">−</button> <button class="pvb" data-z="-8">+</button></span></div>`;
+ try{const b=await (await fetch("/_blob/"+id)).blob();const bm=await createImageBitmap(b);const c=document.createElement("canvas");c.width=bm.width;c.height=bm.height;c.getContext("2d").drawImage(bm,0,0);
+  const vw=mkViewer360(null);v.insertBefore(vw.el,v.firstChild);vw.setSource(c);v.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>vw.zoom(+b.dataset.z))}catch(e){v.querySelector(".top").textContent="Não foi possível abrir a imagem."}
+ v.querySelector("[data-x]").onclick=()=>v.remove();
+}
+async function capturar360(idx){
+ const a=L.ambientes[idx];const v=abrirPv();let stream=null,raf=0,fim=false,ori=null,frames=[],alv=[],hold=0,tprev=0,fprev=null,speed=0,fl=0;
+ const limpar=()=>{fim=true;cancelAnimationFrame(raf);removeEventListener("deviceorientation",onOri);if(stream)stream.getTracks().forEach(t=>t.stop())};
+ const fechar=()=>{limpar();v.remove()};
+ const onOri=e=>{if(e.alpha==null)return;ori={a:e.alpha,b:e.beta,g:e.gamma}};
+ v.innerHTML=`<div class="pvi"><h3>Foto 360º</h3><p>Fique no centro do ambiente, com o celular em pé (retrato), e gire o corpo devagar. Aponte a mira para cada círculo e segure firme: a foto sai sozinha. São 30 fotos: uma volta na altura dos olhos, uma para cima, uma para baixo, e teto e chão.</p><p class="mut2">Use o app instalado. Este recurso pede permissão de câmera e de sensores de movimento.</p><div class="row"><button class="pvb" data-x>Cancelar</button><button class="pvb on" data-go>Iniciar</button></div></div>`;
+ v.querySelector("[data-x]").onclick=fechar;
+ v.querySelector("[data-go]").onclick=async()=>{
+  const msg=t=>{v.querySelector(".pvi p.mut2").textContent=t};
+  try{
+   if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=="granted"){msg("Permissão de movimento negada. Ative em Ajustes e tente de novo.");return}}
+   addEventListener("deviceorientation",onOri);
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  }catch(e){msg("Não consegui abrir a câmera ou os sensores ("+(e&&e.name||"erro")+"). Abra pelo app instalado e permita o acesso.");limpar();return}
+  v.innerHTML=`<video playsinline muted autoplay></video><canvas class="hud"></canvas><div class="top"></div><div class="bot"><button class="pvb" data-x>Cancelar</button><button class="pvb on" data-fin disabled>Finalizar</button></div>`;
+  const vid=v.querySelector("video"),hud=v.querySelector(".hud"),top=v.querySelector(".top"),ok=v.querySelector("[data-fin]");
+  vid.srcObject=stream;try{await vid.play()}catch(e){}
+  v.querySelector("[data-x]").onclick=fechar;
+  for(let t=0;t<40&&!ori;t++)await new Promise(r=>setTimeout(r,50));
+  if(!ori){fechar();setStatus("Sem sensores de movimento neste aparelho.");return}
+  const R0=rotM(ori.a,ori.b,ori.g),f0=fwdR(R0),yaw0=Math.atan2(f0[0],f0[1])/d2r;
+  alv=alvos360(yaw0);window.__alv360=alv;
+  ok.onclick=()=>terminar();
+  const ctx=hud.getContext("2d");
+  function loop(t){
+   if(fim)return;raf=requestAnimationFrame(loop);
+   const W=hud.width=innerWidth,H=hud.height=innerHeight;
+   const vw=vid.videoWidth||1080,vh=vid.videoHeight||1920,rot=(vw>vh)!==(W>H),bw=rot?vh:vw,bh=rot?vw:vh;
+   const fv=(Math.max(bw,bh)/2)/Math.tan(P360.dim*Math.PI/360),sc=Math.max(W/bw,H/bh),fs=fv*sc;
+   const R=rotM(ori.a,ori.b,ori.g),fw=fwdR(R);
+   const dt=Math.max(1,t-tprev)/1000;if(fprev)speed=angV(fw,fprev)/dt;fprev=fw;tprev=t;
+   let best=null,bd=999;alv.forEach(o=>{if(o.ok)return;const d=angV(fw,o.dir);if(d<bd){bd=d;best=o}});
+   ctx.lineWidth=3;
+   alv.forEach(o=>{const cx=R[0][0]*o.dir[0]+R[1][0]*o.dir[1]+R[2][0]*o.dir[2],cy=R[0][1]*o.dir[0]+R[1][1]*o.dir[1]+R[2][1]*o.dir[2],cz=R[0][2]*o.dir[0]+R[1][2]*o.dir[1]+R[2][2]*o.dir[2];
+    if(cz>=0)return;const x=W/2+cx/-cz*fs,y=H/2-cy/-cz*fs;if(x<-30||y<-30||x>W+30||y>H+30)return;
+    ctx.beginPath();ctx.arc(x,y,o===best?22:14,0,7);
+    if(o.ok){ctx.fillStyle="rgba(60,200,110,.75)";ctx.fill()}else{ctx.strokeStyle=o===best?"#fff":"rgba(255,255,255,.6)";ctx.stroke()}});
+   ctx.strokeStyle="#fff";ctx.beginPath();ctx.moveTo(W/2-18,H/2);ctx.lineTo(W/2+18,H/2);ctx.moveTo(W/2,H/2-18);ctx.lineTo(W/2,H/2+18);ctx.stroke();
+   if(best){const c0=R[0][0]*best.dir[0]+R[1][0]*best.dir[1]+R[2][0]*best.dir[2],c1=R[0][1]*best.dir[0]+R[1][1]*best.dir[1]+R[2][1]*best.dir[2],c2=R[0][2]*best.dir[0]+R[1][2]*best.dir[1]+R[2][2]*best.dir[2];
+    const inV=c2<0&&Math.abs(c0/-c2*fs)<W/2&&Math.abs(c1/-c2*fs)<H/2;
+    if(!inV){const n=Math.hypot(c0,c1)||1,ax=W/2+c0/n*Math.min(W,H)*.36,ay=H/2-c1/n*Math.min(W,H)*.36,an=Math.atan2(-c1,c0);ctx.save();ctx.translate(ax,ay);ctx.rotate(an);ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-12,-14);ctx.lineTo(-12,14);ctx.closePath();ctx.fill();ctx.restore()}
+    if(bd<5&&speed<14){hold+=dt*1000;ctx.strokeStyle="#3cc86e";ctx.beginPath();ctx.arc(W/2,H/2,30,-Math.PI/2,-Math.PI/2+Math.min(1,hold/350)*2*Math.PI);ctx.stroke();if(hold>=350){hold=0;tirar(best,R,vw,vh,rot,bw,bh)}}else hold=0}
+   const n=alv.filter(o=>o.ok).length;ok.disabled=n<12;
+   top.textContent=n>=alv.length?"Pronto":(speed>=14?"Mais devagar":`${n}/${alv.length} · aponte a mira para um círculo`);
+   if(n>=alv.length&&!fim)terminar();
+  }
+  function tirar(o,R,vw,vh,rot,bw,bh){
+   const s=Math.min(1,960/Math.max(bw,bh)),cv=document.createElement("canvas");cv.width=Math.round(bw*s);cv.height=Math.round(bh*s);
+   const c=cv.getContext("2d");c.scale(s,s);if(rot){c.translate(bw,0);c.rotate(Math.PI/2)}c.drawImage(vid,0,0);
+   frames.push({cv,R:R.map(r=>r.slice())});o.ok=true;if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
+   v.style.outline="6px solid #fff";setTimeout(()=>v.style.outline="",90)}
+  window.__fim360=()=>terminar();
+  raf=requestAnimationFrame(loop);
+  async function terminar(){
+   if(fim)return;limpar();
+   if(frames.length<4){v.remove();setStatus("Poucas fotos para montar o 360º.");return}
+   v.innerHTML=`<div class="top" data-st>Costurando…</div><div class="pvs"><label>Campo de visão da câmera: <b data-fv>${P360.dim}</b>º<input type="range" min="45" max="95" value="${P360.dim}"></label><span class="mut2">Se as linhas das paredes aparecerem quebradas, ajuste o valor.</span></div><div class="bot"><button class="pvb" data-x>Descartar</button><button class="pvb on" data-sv disabled>Salvar</button></div>`;
+   const st=v.querySelector("[data-st]"),sl=v.querySelector("input"),fvEl=v.querySelector("[data-fv]"),sv=v.querySelector("[data-sv]");
+   v.querySelector("[data-x]").onclick=()=>v.remove();
+   const vw=mkViewer360(null);v.insertBefore(vw.el,v.firstChild);let seq=0;
+   const prev=async()=>{const my=++seq;sv.disabled=true;const c=await costurar360(frames,P360.dim,1024,(i,n)=>{if(my===seq)st.textContent=`Costurando ${i}/${n}…`});if(my!==seq)return;vw.setSource(c);st.textContent="Arraste para conferir";sv.disabled=false};
+   let tm=0;sl.oninput=()=>{P360.dim=+sl.value;fvEl.textContent=sl.value;clearTimeout(tm);tm=setTimeout(prev,450)};
+   sv.onclick=async()=>{sv.disabled=true;try{localStorage.setItem("bb_camfov",P360.dim)}catch(e){}
+    const c=await costurar360(frames,P360.dim,2048,(i,n)=>{st.textContent=`Gerando imagem final ${i}/${n}…`});
+    const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.86));
+    try{const r=await assets.upload(b);const old=a.pano;a.pano=r.id;if(old)assets.delete(old).catch(()=>{});salvar();v.remove();render()}catch(e){st.textContent="Erro ao salvar a imagem.";sv.disabled=false}};
+   prev();
+  }
+ };
+}
 
 // ---------- PDF ----------
 async function dataUrl(id){const r=await fetch("/_blob/"+id);const b=await r.blob();return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}
@@ -500,7 +655,7 @@ async function gerarPdf(){
   CAMPOS.forEach(c=>{if(c.sec||["larg","comp","pd","tomadas","interr","luz"].includes(c.k))return;const v=valTxt(c,a);if(v)it.push({lb:CURTO[c.k]||c.lb,v,span:(c.t==="area"||sp(v)===3)?3:1})});
   const el=[["Tomadas",a.tomadas],["Interruptores",a.interr],["Pontos de luz",a.luz]].filter(z=>String(z[1]??"").trim()).map(z=>z[0]+" "+String(z[1]).trim()).join(" · ");
   if(el){const i0=it.findIndex(x=>x.lb==="Hidráulica");it.splice(i0>=0?i0:it.length,0,{lb:"Elétrica",v:el,span:2})}
-  await cartao(a.nome,area(a),it,a.fotos,a.formato==="Desenhar"&&a.croqui&&a.croqui.segs.length?a:null)}
+  await cartao(a.nome,area(a),it,(a.fotos||[]).concat(a.pano?[a.pano]:[]),a.formato==="Desenhar"&&a.croqui&&a.croqui.segs.length?a:null)}
  rod();return d.output("blob");
 }
 
@@ -799,9 +954,11 @@ function plantaHtml(){
 // ---------- eventos ----------
 document.addEventListener("click",async e=>{
  const img=e.target.closest("img[data-ver]");
- if(img){const [al,i]=img.dataset.ver.split(":");const v=document.createElement("div");v.className="viewer";v.innerHTML=`<img src="${img.src}" alt=""><div class="row"><button class="btn ghost sm" style="color:#fff;border-color:#fff" data-fecha>Fechar</button>${assets?`<button class="btn sm" data-delfoto="${al}:${i}">Excluir foto</button>`:""}</div>`;document.body.appendChild(v);return}
+ if(img){const [al,i]=img.dataset.ver.split(":");const v=document.createElement("div");v.className="viewer";v.innerHTML=`<img src="${img.src}" alt=""><div class="row"><button class="btn ghost sm" style="color:#fff;border-color:#fff" data-fecha>Fechar</button>${assets&&!(al!=="g"&&L.ambientes[+al]&&L.ambientes[+al].ok)?`<button class="btn sm" data-delfoto="${al}:${i}">Excluir foto</button>`:""}</div>`;document.body.appendChild(v);return}
  const t=e.target.closest("button");if(!t)return;
  if(t.hasAttribute("data-fecha")){t.closest(".viewer").remove();return}
+ if(t.dataset.reabrir!=null){const am=L.ambientes[+t.dataset.reabrir];if(am){am.ok=false;render();salvar()}return}
+ if(t.dataset.pano){const [ac,ix]=t.dataset.pano.split(":");const am=L.ambientes[+ix];if(!am)return;if(ac==="cap")capturar360(+ix);else if(ac==="ver"){if(am.pano)ver360(am.pano)}else if(ac==="del"){if(t.dataset.sure){const id=am.pano;am.pano=null;render();salvar();if(assets&&id)assets.delete(id).catch(()=>{})}else{t.dataset.sure=1;t.textContent="Confirmar exclusão"}}return}
  if(t.dataset.delfoto){const [al,i]=t.dataset.delfoto.split(":");const o=alvoObj(al);const [id]=o.fotos.splice(+i,1);t.closest(".viewer").remove();render();salvar();if(assets&&id)assets.delete(id).catch(()=>{});return}
  const a=t.dataset.act;
  if(a==="novo"){L={id:"l"+Date.now(),cliente:"",endereco:"",data:hoje(),resp:"",gerais:{fotos:[]},ambientes:[],criado:new Date().toISOString()};aberto=-1;status="";render();salvar();return}
@@ -856,7 +1013,7 @@ if(t.dataset.cqtool){const cv=$("cq");if(!cv)return;cv._tool=cv._tool===t.datase
   salvar();croqAtualiza(true);return}
  if(t.hasAttribute("data-addparte")){const a=L.ambientes[aberto];a.partes=(a.partes||[]).concat({l:"",c:""});render();salvar();return}
  if(t.dataset.delparte!=null){const a=L.ambientes[aberto];a.partes.splice(+t.dataset.delparte,1);render();salvar();return}
- if(t.dataset.delamb!=null){if(t.dataset.sure){const [x]=L.ambientes.splice(+t.dataset.delamb,1);aberto=-1;render();salvar();if(assets)(x.fotos||[]).forEach(id=>assets.delete(id).catch(()=>{}))}else{t.dataset.sure=1;t.textContent="Toque de novo para excluir"}return}
+ if(t.dataset.delamb!=null){if(t.dataset.sure){const [x]=L.ambientes.splice(+t.dataset.delamb,1);aberto=-1;render();salvar();if(assets)(x.fotos||[]).concat(x.pano?[x.pano]:[]).forEach(id=>assets.delete(id).catch(()=>{}))}else{t.dataset.sure=1;t.textContent="Toque de novo para excluir"}return}
  if(t.dataset.seladd){const k=t.dataset.seladd,c=(CAMPOS.concat(typeof GERAIS!=="undefined"?GERAIS:[])).find(x=>x.k===k);if(c){const w=t.parentNode,i=w.querySelectorAll("select").length;t.insertAdjacentHTML("beforebegin",selHtml(c,"",i,t.dataset.sat));const sl=w.querySelectorAll("select");sl[sl.length-1].focus()}return}
  if(t.dataset.up!=null){upAlvo=t.dataset.up;$("file").click();return}
  const k=t.dataset.g||t.dataset.a;
