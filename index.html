@@ -47,7 +47,7 @@ input:focus,textarea:focus{outline:2px solid var(--terra);outline-offset:1px}
 .chk input{width:22px;height:22px;accent-color:var(--ok)}
 .prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:var(--ok)}
 .viewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
-.cqwrap{position:relative;margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}#cq{display:block;width:100%;height:360px;touch-action:none;cursor:crosshair}.cqrow{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}.cqrow b{text-align:center;color:var(--terra)}.btn:disabled{opacity:.4}.cqo{position:absolute;width:88px;height:38px;padding:4px 8px;text-align:center;font-weight:700;border:2px solid var(--terra);border-radius:10px;z-index:3;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.cqwrap{position:relative;margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}#cq{display:block;width:100%;height:360px;touch-action:none;cursor:crosshair}.cqrow{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}.cqrow b{text-align:center;color:var(--terra)}.btn:disabled{opacity:.4}.bbpopbk{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:60}.bbpop{position:fixed;z-index:61;left:12px;right:12px;top:max(12px,env(safe-area-inset-top,0px));max-width:420px;margin:0 auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);max-height:calc(100% - 24px);overflow:auto}.bbpop h3{margin:0 0 12px;font:700 18px/1.2 'DM Sans',system-ui,sans-serif}.bbpop .pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.bbpop .pg .f{margin:0}.bbpop .pq{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.bbpop .pb{display:flex;gap:8px;margin-top:14px;justify-content:space-between}.bbpop .pb .r{display:flex;gap:8px}.cqo{position:absolute;width:88px;height:38px;padding:4px 8px;text-align:center;font-weight:700;border:2px solid var(--terra);border-radius:10px;z-index:3;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 .viewer img{max-width:100%;max-height:78vh;border-radius:8px}
 
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
@@ -182,18 +182,47 @@ function croqAddSeg(dx,dy){
  const s=cv._ly?cv._ly.s:40;const p=Math.max(.1,Math.round(len/s*20)/20);
  a.croqui.fechado=false;a.croqui.segs.push({a:ang,m:"",p});salvar();croqAtualiza(true);croqEdita(a.croqui.segs.length-1)}
 function distSeg(px,py,p,q){const vx=q[0]-p[0],vy=q[1]-p[1],l2=vx*vx+vy*vy||1;let t=((px-p[0])*vx+(py-p[1])*vy)/l2;t=Math.max(0,Math.min(1,t));return{d:Math.hypot(px-(p[0]+vx*t),py-(p[1]+vy*t)),t}}
+function croqWallLen(a,k){const P=croqPts(a),A=P[k],B=P[(k+1)%P.length];return A&&B?Math.hypot(B[0]-A[0],B[1]-A[1]):0}
+function popFecha(){document.querySelectorAll(".bbpop,.bbpopbk").forEach(e=>e.remove())}
+function croqPopup(g,idx,novo){
+ const a=L.ambientes[aberto],c=cqx(a),it=c[g][idx];if(!it)return;popFecha();
+ const snap=JSON.parse(JSON.stringify(it)),isA=g==="aber",nome=isA?ABR[it.t].nome:PTS[it.t].nome,fm=v=>String(Math.round(v*100)/100).replace(".",",");
+ const ops=paredesOpts(a,it.w);
+ const F=(k,lb,v)=>`<label class="f">${lb}<input data-pf="${k}" inputmode="decimal" value="${esc(v)}"></label>`;
+ const bk=document.createElement("div");bk.className="bbpopbk";const pop=document.createElement("div");pop.className="bbpop";
+ pop.innerHTML=`<h3>${novo?"Nova ":""}${nome}${novo?"":" · editar"}</h3><div class="pg"><label class="f">Parede<select data-pf="w">${ops}</select></label>${F("d","Distância do início da parede (m)",it.d)}${isA?F("l","Largura (m)",it.l)+F("h","Altura (m)",it.h)+(it.t==="janela"?F("p","Peitoril, altura do chão (m)",it.p):""):F("alt","Altura do ponto (m)",it.alt)}</div>
+ <p class="mut" id="popinfo" style="margin:10px 0 0"></p>
+ <div class="pq"><button type="button" class="btn ghost sm" data-pq="cent">Centralizar na parede</button><button type="button" class="btn ghost sm" data-pq="ini">Encostar no início</button><button type="button" class="btn ghost sm" data-pq="fim">Encostar no fim</button></div>
+ <div class="pb">${novo?"<span></span>":`<button type="button" class="btn ghost sm" data-pq="del" style="color:var(--bad)">Excluir</button>`}<div class="r"><button type="button" class="btn ghost" data-pq="cancel">Cancelar</button><button type="button" class="btn" data-pq="ok">Salvar</button></div></div>`;
+ document.body.appendChild(bk);document.body.appendChild(pop);
+ const q=k=>pop.querySelector(`[data-pf="${k}"]`),wid=()=>isA?n(it.l):0;
+ const info=()=>{const Lg=croqWallLen(a,+it.w||0),sob=Lg-n(it.d)-wid();pop.querySelector("#popinfo").innerHTML=`Parede ${(+it.w||0)+1} mede <b>${f2(Lg)} m</b>. `+(isA?(sob<-.005?`<span style="color:var(--bad)">Passa ${f2(-sob)} m do fim da parede.</span>`:`Sobram ${f2(sob)} m depois.`):"")};
+ const vivo=()=>{info();croqDesenha()};
+ const setD=v=>{it.d=fm(Math.max(0,v));q("d").value=it.d;vivo()};
+ pop.addEventListener("input",e=>{const k=e.target.dataset.pf;if(!k)return;it[k]=k==="w"?+e.target.value:e.target.value;vivo()});
+ pop.addEventListener("change",e=>{if(e.target.dataset.pf==="w"){it.w=+e.target.value;vivo()}});
+ pop.addEventListener("click",e=>{const b=e.target.closest("[data-pq]");if(!b)return;const m=b.dataset.pq,Lg=croqWallLen(a,+it.w||0);
+  if(m==="cent")setD((Lg-wid())/2);else if(m==="ini")setD(0);else if(m==="fim")setD(Lg-wid());
+  else if(m==="ok"){popFecha();salvar();croqAtualiza(true)}
+  else if(m==="cancel"){if(novo)c[g].splice(idx,1);else Object.assign(it,snap);popFecha();croqAtualiza(true)}
+  else if(m==="del"){c[g].splice(idx,1);popFecha();salvar();croqAtualiza(true)}});
+ info();croqDesenha();const f=q(isA?"l":"alt");if(f){f.focus();f.select&&f.select()}}
 function croqColoca(px,py){
  const cv=$("cq"),a=L.ambientes[aberto],c=cqx(a),Ly=cv._ly;if(!Ly)return;let best=null;
  Ly.edges.forEach(([p,q,i])=>{const r=distSeg(px,py,p,q);if(r.d<28&&(!best||r.d<best.d))best={d:r.d,t:r.t,k:i>=0?i:c.segs.length}});
  if(!best){croqDesenha();return}
- const P=croqPts(a),A=P[best.k],B=P[(best.k+1)%P.length];if(!A||!B){croqDesenha();return}
- const Lg=Math.hypot(B[0]-A[0],B[1]-A[1]),[g,k]=cv._tool.split(":"),fm=v=>String(Math.round(v*100)/100).replace(".",",");
- if(g==="aber"){const l=ABR[k].l_;c.aber.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Math.max(Lg-l,0),best.t*Lg-l/2))),l:fm(l),h:fm(ABR[k].h),p:fm(ABR[k].p)})}
- else c.pts.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Lg,best.t*Lg))),alt:fm(PTS[k].alt)});
- salvar();croqAtualiza(true);setStatus((g==="aber"?ABR[k].nome:PTS[k].nome)+" na parede "+(best.k+1)+". Ajuste a posição na lista se precisar.")}
+ const Lg=croqWallLen(a,best.k);if(!Lg){croqDesenha();return}
+ const [g,k]=cv._tool.split(":"),fm=v=>String(Math.round(v*100)/100).replace(".",",");
+ if(g==="aber"){const l=ABR[k].l_;c.aber.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Math.max(Lg-l,0),best.t*Lg-l/2))),l:fm(l),h:fm(ABR[k].h),p:fm(ABR[k].p)});croqPopup("aber",c.aber.length-1,true)}
+ else{c.pts.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Lg,best.t*Lg))),alt:fm(PTS[k].alt)});croqPopup("pts",c.pts.length-1,true)}}
+function croqAchaItem(px,py,raio){
+ const cv=$("cq"),Ly=cv._ly,a=L.ambientes[aberto],c=cqx(a);if(!Ly)return null;let best=null;
+ [["aber",c.aber],["pts",c.pts]].forEach(([g,arr])=>arr.forEach((it,i)=>{const w=+it.w||0,A=Ly.pt[w],B=Ly.pt[(w+1)%Ly.pt.length];if(!A||!B)return;const Lg=croqWallLen(a,w)||1,fr=Math.max(0,Math.min(1,(n(it.d)+(g==="aber"?n(it.l)/2:0))/Lg)),x=A[0]+(B[0]-A[0])*fr,y=A[1]+(B[1]-A[1])*fr,d=Math.hypot(px-x,py-y);if(d<raio&&(!best||d<best.d))best={g,i,d}}));
+ return best}
 function croqToque(e){
  const cv=$("cq"),a=L.ambientes[aberto];a.croqui=a.croqui||{segs:[]};const c=a.croqui,Ly=cv._ly;
  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+ const ex=croqAchaItem(px,py,cv._tool?14:20);if(ex){croqPopup(ex.g,ex.i,false);return}
  if(cv._tool){croqColoca(px,py);return}
  let bi=-1,bd=28;if(Ly)Ly.lab.forEach((l,i)=>{const dd=Math.hypot(l.x-px,l.y-py);if(dd<bd&&!l.fecha){bd=dd;bi=i}});
  if(bi>=0){croqEdita(bi);return}
