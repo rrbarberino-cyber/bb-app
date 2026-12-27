@@ -489,7 +489,7 @@ async function gerarPdf(){
 }
 
 // ---------- v2: portas, janelas, pontos, trena, DXF e 3D ----------
-const PTS={tomada:{l:"T",nome:"Tomada",alt:.3,cor:"#e0a800"},interruptor:{l:"I",nome:"Interruptor",alt:1.1,cor:"#e0a800"},luz:{l:"L",nome:"Ponto de luz",alt:2.6,cor:"#f2c230"},agua:{l:"A",nome:"Água fria",alt:.6,cor:"#2b7bbf"},aguaq:{l:"Q",nome:"Água quente",alt:.6,cor:"#d9532b"},ar:{l:"C",nome:"Ar-condicionado",alt:2.2,cor:"#2a9d8f"},esgoto:{l:"E",nome:"Esgoto",alt:0,cor:"#7a5230"},ralo:{l:"R",nome:"Ralo",alt:0,cor:"#777"}};
+const PTS={tomada:{l:"T",nome:"Tomada",alt:.3,cor:"#e0a800"},interruptor:{l:"I",nome:"Interruptor",alt:1.1,cor:"#e0a800"},luz:{l:"L",nome:"Ponto de luz",alt:2.6,cor:"#f2c230"},agua:{l:"A",nome:"Água fria",alt:.6,cor:"#2b7bbf"},aguaq:{l:"Q",nome:"Água quente",alt:.6,cor:"#d9532b"},gas:{l:"G",nome:"Gás",alt:.5,cor:"#8f8f1f"},ar:{l:"C",nome:"Ar-condicionado (eixo)",alt:2.2,cor:"#2a9d8f"},esgoto:{l:"E",nome:"Esgoto",alt:0,cor:"#7a5230"},ralo:{l:"R",nome:"Ralo",alt:0,cor:"#777"}};
 const ABR={porta:{l:"P",nome:"Porta",l_:.8,h:2.1,p:0},janela:{l:"J",nome:"Janela",l_:1.2,h:1.2,p:1.1}};
 const FREE={ralo:1,luz:1};
 function freeBB(a){const P=croqPts(a);return{x0:Math.min(...P.map(p=>p[0])),y1:Math.max(...P.map(p=>p[1])),P}}
@@ -541,7 +541,7 @@ function croqAberDesenha(g,Ly,a){
  c.aber.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),w=Math.max(n(x.l)*o.s,6);g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x+o.u[0]*w,o.y+o.u[1]*w);g.lineWidth=7;g.strokeStyle=x.t==="porta"?"#a4482f":"#3a7ca5";g.stroke();
   if(x.t==="porta"){const sw=swingPts(x,o,w);g.beginPath();g.moveTo(sw.H[0],sw.H[1]);g.lineTo(sw.leaf[0],sw.leaf[1]);sw.arc.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.lineWidth=1.6;g.stroke()}
   g.fillStyle=g.strokeStyle;g.fillText(rl[i],o.x+o.u[0]*w/2+o.nx*-13,o.y+o.u[1]*w/2-o.ny*0+o.ny*-13)});
- const rk=stackRank(c);c.pts.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),of=11+rk[i]*17,cx=o.x+o.nx*of,cy=o.y+o.ny*of;g.beginPath();g.arc(cx,cy,7,0,7);g.fillStyle=PTS[x.t].cor;g.fill();g.fillStyle="#222";g.fillText(rp[i].slice(0,1),cx,cy+.5)});
+ const rk=stackRank(c);c.pts.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),of=11+rk[i]*17,cx=o.x+o.nx*of,cy=o.y+o.ny*of;if(x.t==="ar"&&!x.free){const hw=.45*(o.s||40);g.beginPath();g.moveTo(cx-o.u[0]*hw,cy-o.u[1]*hw);g.lineTo(cx+o.u[0]*hw,cy+o.u[1]*hw);g.lineWidth=5;g.lineCap="round";g.strokeStyle=PTS.ar.cor;g.globalAlpha=.55;g.stroke();g.globalAlpha=1;g.lineCap="butt";g.beginPath();g.moveTo(cx-o.nx*9,cy-o.ny*9);g.lineTo(cx+o.nx*9,cy+o.ny*9);g.lineWidth=1.5;g.strokeStyle=PTS.ar.cor;g.stroke()}g.beginPath();g.arc(cx,cy,7,0,7);g.fillStyle=PTS[x.t].cor;g.fill();g.fillStyle="#222";g.fillText(rp[i].slice(0,1),cx,cy+.5)});
  const cv=$("cq"),sel=cv&&cv._sel,card=cor("--card"),ink=cor("--ink"),line=cor("--line"),bad=cor("--bad")||"#c0392b";
  const pill=(t,x,y,o)=>{const key=o.g+o.i+o.f;if(cv._editKey===key)return;g.font="700 11px DM Sans,system-ui,sans-serif";const w=Math.max(g.measureText(t).width+12,32);g.fillStyle=card;g.strokeStyle=o.bd||line;g.lineWidth=1.5;g.beginPath();g.roundRect(x-w/2,y-11,w,22,7);g.fill();g.stroke();g.fillStyle=o.fg||ink;g.fillText(t,x,y+.5);cv._pills.push(Object.assign({x,y,w,h:22,key,val:o.val,t},o))};
  const gl=(p,q,col)=>{g.save();g.lineWidth=1.5;g.strokeStyle=col;g.setLineDash([3,3]);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();g.restore()};
@@ -626,7 +626,7 @@ function gerarDxf(un){
     arc(lay,H[0],H[1],l,ccw?m(a0):m(a1),ccw?m(a0+90):m(a1+90))}
    else{line(lay,p0[0],p0[1],p1[0],p1[1])}});
   const rk=stackRank({pts:G.pts});
-  G.pts.forEach((x,i)=>{let px,py,nx=.7,ny=.7;if(x.free){[px,py]=mundoP(a,G,[n(x.x),n(x.y)])}else{const {A,u}=paredeVet(Q,Math.min(+x.w||0,N-1)),nin=normalIn(Q,u),o=.06+rk[i]*.12;px=A[0]+u[0]*n(x.d)+nin[0]*o;py=A[1]+u[1]*n(x.d)+nin[1]*o;nx=nin[0];ny=nin[1]}circ("BB_PONTOS",px,py,.05)});
+  G.pts.forEach((x,i)=>{let px,py,nx=.7,ny=.7;if(x.free){[px,py]=mundoP(a,G,[n(x.x),n(x.y)])}else{const {A,u}=paredeVet(Q,Math.min(+x.w||0,N-1)),nin=normalIn(Q,u),o=.06+rk[i]*.12;px=A[0]+u[0]*n(x.d)+nin[0]*o;py=A[1]+u[1]*n(x.d)+nin[1]*o;nx=nin[0];ny=nin[1]}circ("BB_PONTOS",px,py,.05);if(x.t==="ar"&&!x.free){const {u}=paredeVet(Q,Math.min(+x.w||0,N-1));line("BB_PONTOS",px-u[0]*.45,py-u[1]*.45,px+u[0]*.45,py+u[1]*.45)}});
   }
  const head=["0","SECTION","2","HEADER","9","$ACADVER","1","AC1009","9","$INSUNITS","70",String(U.ins),"0","ENDSEC","0","SECTION","2","TABLES","0","TABLE","2","LAYER","70",String(LAY.length)];
  LAY.forEach(([n_,c])=>head.push("0","LAYER","2",n_,"70","0","62",String(c),"6","CONTINUOUS"));
