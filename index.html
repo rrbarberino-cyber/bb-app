@@ -22,6 +22,14 @@ input:focus,textarea:focus{outline:2px solid var(--terra);outline-offset:1px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button,.add button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.hq{margin-left:auto;width:36px;height:36px;border-radius:50%!important;padding:0!important;min-height:36px!important;font-weight:700;display:grid;place-items:center}
+.ajuda{margin:8px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.ajuda p{margin:0 0 8px}.ajuda p:last-child{margin:0}
+.tg{display:grid;gap:10px;margin-top:8px}.tg h6{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut,#8a7f74);font-weight:600}
+.tgrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.tgrow button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:6px 8px;font:inherit;font-size:13px;min-height:40px;cursor:pointer;display:flex;align-items:center;gap:7px;min-width:0}
+.tgrow button i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.tgrow button.on{background:var(--terra);border-color:var(--terra);color:var(--bg)}
 .chips button.on{background:var(--terra);border-color:var(--terra);color:var(--bg)}
 .btn{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;min-height:46px;background:var(--terra);color:var(--bg)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
@@ -174,7 +182,7 @@ function croqEdita(i){const cv=$("cq");if(!cv||!cv._ly||aberto<0)return;const a=
  el.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();el.blur()}});
  el.addEventListener("blur",()=>{setTimeout(()=>{el.remove();if(cv._edit===i){cv._edit=-1;croqDesenha()}},80)});
  el.focus();if(el.select)el.select()}
-let modoPar=false;
+let modoPar=false,ajudaDes=false;
 function croqParedeDesenha(g,Ly,a){const cv=$("cq"),c=cqx(a),i=cv._selW;if(!modoPar||i==null||!c.segs[i])return;const e=Ly.edges.find(z=>z[2]===i);if(!e)return;
  const [p,q]=e,ink=cor("--ink"),card=cor("--card"),line=cor("--line"),bad=cor("--bad")||"#c0392b",terra=cor("--terra");
  g.save();g.lineCap="round";g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineWidth=9;g.globalAlpha=.3;g.strokeStyle=terra;g.stroke();g.globalAlpha=1;g.font="700 11px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
@@ -274,11 +282,15 @@ function croqInit(){
  cv.addEventListener("pointerup",fim);cv.addEventListener("pointercancel",()=>{d=null;croqDesenha()});
 }
 function medidas(a){
- const fmt=`<label class="f">Formato do ambiente</label><div class="chips" style="margin-top:6px">${["Retangular","Irregular","Desenhar"].map(o=>`<button type="button" data-a="formato" data-v="${o}" class="${(a.formato||"Retangular")===o?"on":""}">${o}</button>`).join("")}</div>`;
+ const fmt=`<label class="f">Formato do ambiente</label><div class="chips" style="margin-top:6px">${["Retangular","Irregular","Desenhar"].map(o=>`<button type="button" data-a="formato" data-v="${o}" class="${(a.formato||"Retangular")===o?"on":""}">${o}</button>`).join("")}${a.formato==="Desenhar"?`<button type="button" class="hq${ajudaDes?" on":""}" data-help="1" aria-label="Ajuda do desenho">?</button>`:""}</div>`;
  const pd=campo(CAMPOS.find(x=>x.k==="pd"),a,"a");
  if(a.formato!=="Irregular"&&a.formato!=="Desenhar")return fmt+`<div class="g3">${["larg","comp"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}${pd}</div>${area(a)?`<p class="mut" style="margin:6px 0 0">Área: <b>${area(a)}</b></p>`:""}`;
  if(a.formato==="Desenhar"){a.croqui=a.croqui||{segs:[]};
-  return fmt+`<p class="mut" style="margin:8px 0 0">Prancheta: toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir. Toque em uma porta, janela ou ponto para ver as cotas e alterar na própria tela.</p><div id="laser" style="margin-top:8px">${Laser.html()}</div><label class="f" style="margin-top:10px">Colocar no desenho (toque no botão e depois na parede; ralo e luz, dentro do ambiente)</label><div class="chips add" style="margin-top:4px">${Object.keys(ABR).map(k=>`<button type="button" data-cqtool="aber:${k}">${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).filter(k=>k!=="aguaq").map(k=>`<button type="button" data-cqtool="pts:${k}">${PTS[k].nome}</button>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button><button class="btn ghost sm" data-cq="modo">${modoPar?"Concluir edição":"Editar paredes"}</button><button class="btn ghost sm" data-cq="reabrir">Continuar desenhando</button></div></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
+  const ABRS=Object.keys(ABR).map(k=>[`aber:${k}`,ABR[k].nome,k==="porta"?"#a4482f":"#3a7ca5"]);
+  const tb=(arr)=>arr.map(([t,nm,c])=>`<button type="button" data-cqtool="${t}"><i style="--c:${c}"></i>${nm}</button>`).join("");
+  const P=(k,nm)=>[`pts:${k}`,nm||PTS[k].nome,PTS[k].cor];
+  const grupos=[["Aberturas",ABRS],["Elétrica",[P("tomada"),P("interruptor"),P("luz","Ponto de luz"),P("ar","Ar-cond.")]],["Hidráulica e gás",[P("agua"),P("esgoto"),P("ralo"),P("gas")]]];
+  return fmt+`<div class="ajuda mut" id="ajudaDes" ${ajudaDes?"":"hidden"}><p><b>Prancheta.</b> Toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir.</p><p><b>Itens.</b> Toque no botão e depois na parede. Ralo e luz vão em qualquer ponto dentro do ambiente. Toque em uma porta, janela ou ponto para ver as cotas e alterar na própria tela. O ar-condicionado é medido pelo eixo da unidade.</p><p><b>Trena laser.</b> Funciona na versão instalada no Chrome (Android, Windows) ou no Bluefy (iPad).</p></div><div id="laser" style="margin-top:8px">${Laser.html()}</div><div class="tg">${grupos.map(([h,l])=>`<div><h6>${h}</h6><div class="tgrow">${tb(l)}</div></div>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button><button class="btn ghost sm" data-cq="modo">${modoPar?"Concluir edição":"Editar paredes"}</button><button class="btn ghost sm" data-cq="reabrir">Continuar desenhando</button></div></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
  const partes=a.partes&&a.partes.length?a.partes:[{l:"",c:""}];a.partes=partes;
  return fmt+`<p class="mut" style="margin:8px 0 0">Divida o ambiente em retângulos (um L vira 2 partes) e meça cada um. Tire também uma foto do croqui com a medida de cada parede.</p>
  ${partes.map((p,j)=>`<div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px"><label class="f">Parte ${j+1}: largura<input data-parte="${j}:l" inputmode="decimal" value="${esc(p.l)}"></label><label class="f">comprimento<input data-parte="${j}:c" inputmode="decimal" value="${esc(p.c)}"></label>${partes.length>1?`<button class="btn ghost sm" data-delparte="${j}" title="Remover parte" style="min-height:46px">×</button>`:"<span></span>"}</div>`).join("")}
@@ -599,7 +611,7 @@ const Laser={dev:null,nome:"",ok:false,ult:null,
   el.value=f2(m).replace(".",",");el.dispatchEvent(new Event("input",{bubbles:true}));setStatus("Trena: "+f2(m)+" m");
   if(el.dataset.cqm!=null){const nx=[...document.querySelectorAll("#cqlist [data-cqm]")].find(i=>!n(i.value));if(nx)nx.focus()}},
  atualiza(){const e=$("laser");if(e)e.innerHTML=Laser.html()},
- html(){if(!Laser.disp())return `<span class="mut">Trena laser: indisponível neste navegador. Para ler a trena, abra a versão instalada no Chrome (Android, Windows) ou no Bluefy (iPad).</span>`;
+ html(){if(!Laser.disp())return "";
   return Laser.ok?`<span class="tag ok">Trena conectada: ${esc(Laser.nome)}</span> <span class="mut">Cada disparo preenche o campo selecionado.</span>`:`<button class="btn ghost sm" data-laser="1">Conectar trena laser</button> <span class="mut">Leica DISTO (Bluetooth)</span>`}};
 // ---------- DXF 2D ----------
 const UN={cm:{f:100,ins:5,txt:8},m:{f:1,ins:6,txt:.08},mm:{f:1000,ins:4,txt:80}};
@@ -792,7 +804,8 @@ document.addEventListener("click",async e=>{
   else{L.ambientes.forEach(x=>{delete x.pos});planInit();salvar();plantaDesenha()}return}
  if(t.dataset.laser){try{await Laser.conectar()}catch(err){setStatus("Trena: "+((err&&err.message)||"não conectou"));Laser.atualiza()}return}
  if(t.dataset.un){dxfUn=t.dataset.un;t.parentNode.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===t));return}
- if(t.dataset.cqtool){const cv=$("cq");if(!cv)return;cv._tool=cv._tool===t.dataset.cqtool?null:t.dataset.cqtool;document.querySelectorAll("[data-cqtool]").forEach(b=>b.classList.toggle("on",b.dataset.cqtool===cv._tool));setStatus(cv._tool?(FREE[cv._tool.split(":")[1]]?"Toque dentro do ambiente para colocar":"Toque na parede para colocar"):"");return}
+ if(t.dataset.help){ajudaDes=!ajudaDes;const e=$("ajudaDes");if(e)e.hidden=!ajudaDes;t.classList.toggle("on",ajudaDes);return}
+if(t.dataset.cqtool){const cv=$("cq");if(!cv)return;cv._tool=cv._tool===t.dataset.cqtool?null:t.dataset.cqtool;document.querySelectorAll("[data-cqtool]").forEach(b=>b.classList.toggle("on",b.dataset.cqtool===cv._tool));setStatus(cv._tool?(FREE[cv._tool.split(":")[1]]?"Toque dentro do ambiente para colocar":"Toque na parede para colocar"):"");return}
  if(t.dataset.abadd&&aberto>=0){const a=L.ambientes[aberto],c=cqx(a),[g,k]=t.dataset.abadd.split(":");const w=Math.max(0,c.segs.length-1);
   if(g==="aber"){c.aber.push({t:k,w,d:"",l:String(ABR[k].l_).replace(".",","),h:String(ABR[k].h).replace(".",","),p:String(ABR[k].p).replace(".",",")})}
   else if(FREE[k]){const P=croqPts(a),cx=P.reduce((t_,p)=>t_+p[0],0)/P.length,cy=P.reduce((t_,p)=>t_+p[1],0)/P.length;c.pts.push({t:k,free:true,x:fm2(cx),y:fm2(cy)})}
