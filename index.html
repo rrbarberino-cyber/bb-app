@@ -466,6 +466,44 @@ const dirYP=(y,p)=>{y*=d2r;p*=d2r;return[Math.sin(y)*Math.cos(p),Math.cos(y)*Mat
 const angV=(u,v)=>Math.acos(Math.max(-1,Math.min(1,u[0]*v[0]+u[1]*v[1]+u[2]*v[2])))/d2r;
 const tick=()=>new Promise(r=>setTimeout(r,0));
 function alvos360(y0){const t=[],row=(n,p,off)=>{for(let k=0;k<n;k++)t.push([y0+off+k*360/n,p])};row(16,0,0);row(10,35,18);row(10,-35,18);row(5,68,0);row(5,-68,36);return t.map(([y,p])=>({yaw:y,pitch:p,dir:dirYP(y,p),ok:false}))}
+const mulM=(A,B)=>A.map((r,i)=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+function rotQ(dp,dy,dr){dp*=d2r;dy*=d2r;dr*=d2r;const a=Math.cos(dp),b=Math.sin(dp),c=Math.cos(dy),d=Math.sin(dy),e=Math.cos(dr),f=Math.sin(dr);
+ const X=[[1,0,0],[0,a,-b],[0,b,a]],Y=[[c,0,d],[0,1,0],[-d,0,c]],Z=[[e,-f,0],[f,e,0],[0,0,1]];return mulM(mulM(X,Y),Z)}
+function grisC(cv,W,H){const t=document.createElement("canvas");t.width=W;t.height=H;const x=t.getContext("2d");x.drawImage(cv,0,0,W,H);const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H);for(let i=0;i<W*H;i++)g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];return g}
+async function alinhar360(frames,fovDeg,prog){
+ const MW=720,MH=360,G=new Float32Array(MW*MH),Wt=new Float32Array(MW*MH);
+ const vw=frames[0].cv.width,vh=frames[0].cv.height,sw=128,sh=Math.round(sw*vh/vw),f=(Math.max(sw,sh)/2)/Math.tan(fovDeg*Math.PI/360),n=sw*sh;
+ const cx=new Float32Array(n),cy=new Float32Array(n),wp=new Float32Array(n);
+ for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){const i=y*sw+x;cx[i]=(x+.5-sw/2)/f;cy[i]=-(y+.5-sh/2)/f;wp[i]=(1-Math.abs((x+.5)/sw*2-1))*(1-Math.abs((y+.5)/sh*2-1))}
+ frames.forEach(fr=>{if(!fr.Rs)fr.Rs=fr.R.map(r=>r.slice());fr.R=fr.Rs.map(r=>r.slice());fr.g=grisC(fr.cv,sw,sh);fr.gain=1});
+ const MWh=MW/(2*Math.PI);
+ const splat=(fr,sg=1)=>{const R=fr.R,r00=R[0][0],r01=R[0][1],r02=R[0][2],r10=R[1][0],r11=R[1][1],r12=R[1][2],r20=R[2][0],r21=R[2][1],r22=R[2][2];
+  for(let i=0;i<n;i++){const d0=r00*cx[i]+r01*cy[i]-r02,d1=r10*cx[i]+r11*cy[i]-r12,d2=r20*cx[i]+r21*cy[i]-r22,nn=Math.sqrt(d0*d0+d1*d1+d2*d2);
+   let u=(Math.atan2(d0,d1)/(2*Math.PI)+.5)*MW|0,v=(.5-d2/nn*.5)*MH|0;if(u>=MW)u=MW-1;if(u<0)u=0;if(v>=MH)v=MH-1;if(v<0)v=0;const bb=v*MW+u,w=wp[i]*wp[i];G[bb]+=sg*fr.g[i]*fr.gain*w;Wt[bb]+=sg*w}};
+ const score=(fr,R,st)=>{const r00=R[0][0],r01=R[0][1],r02=R[0][2],r10=R[1][0],r11=R[1][1],r12=R[1][2],r20=R[2][0],r21=R[2][1],r22=R[2][2],g=fr.g;let sa=0,sm=0,saa=0,smm=0,sam=0,k=0;
+  for(let i=0;i<n;i+=st){const d0=r00*cx[i]+r01*cy[i]-r02,d1=r10*cx[i]+r11*cy[i]-r12,d2=r20*cx[i]+r21*cy[i]-r22,nn=Math.sqrt(d0*d0+d1*d1+d2*d2);
+   let u=(Math.atan2(d0,d1)/(2*Math.PI)+.5)*MW|0,v=(.5-d2/nn*.5)*MH|0;if(u>=MW)u=MW-1;if(u<0)u=0;if(v>=MH)v=MH-1;if(v<0)v=0;const bb=v*MW+u;if(Wt[bb]<.02)continue;
+   const a=g[i],m=G[bb]/Wt[bb];sa+=a;sm+=m;saa+=a*a;smm+=m*m;sam+=a*m;k++}
+  if(k<200/st)return{s:-2,k};const den=Math.sqrt(Math.max(1e-6,(k*saa-sa*sa)*(k*smm-sm*sm)));return{s:(k*sam-sa*sm)/den,k,ma:sa/k,mm:sm/k}};
+ const done=[0],rest=new Set(frames.map((_,i)=>i).filter(i=>i));splat(frames[0]);
+ while(rest.size){
+  let bi=-1,bd=999;rest.forEach(i=>{const fw=fwdR(frames[i].Rs);done.forEach(j=>{const d=angV(fw,fwdR(frames[j].R));if(d<bd){bd=d;bi=i}})});
+  const fr=frames[bi];rest.delete(bi);
+  let best={s:-9,p:[0,0,0]};const tryC=(dp,dy,dr,st)=>{const r=score(fr,mulM(fr.Rs,rotQ(dp,dy,dr)),st);const sc=r.s-.004*(Math.abs(dp)+Math.abs(dy)+Math.abs(dr));if(sc>best.s)best={s:sc,raw:r.s,p:[dp,dy,dr]}};
+  const base=score(fr,fr.Rs,2);
+  if(base.s>-2){
+   for(const dp of[-6,-3,0,3,6])for(const dy of[-6,-3,0,3,6])for(const dr of[-3,0,3])tryC(dp,dy,dr,3);
+   const c=best.p.slice();for(const dp of[-1.5,-.75,0,.75,1.5])for(const dy of[-1.5,-.75,0,.75,1.5])for(const dr of[-1,0,1])tryC(c[0]+dp,c[1]+dy,c[2]+dr,2);
+   if(best.raw>.25)fr.R=mulM(fr.Rs,rotQ(best.p[0],best.p[1],best.p[2]));
+   const r=score(fr,fr.R,2);if(r.s>-2&&r.ma>5)fr.gain=Math.max(.75,Math.min(1.33,r.mm/r.ma));
+  }
+  fr.al=best.p;done.push(bi);splat(fr);
+  if(prog)prog(done.length,frames.length);await tick();
+ }
+ for(let pass=0;pass<1;pass++){for(let i=1;i<frames.length;i++){const fr=frames[i];splat(fr,-1);const base=fr.R;let bs=-9,bp=null;
+  for(const dp of[-1.2,-.6,0,.6,1.2])for(const dy of[-1.2,-.6,0,.6,1.2])for(const dr of[-.8,0,.8]){const r=score(fr,mulM(base,rotQ(dp,dy,dr)),2);if(r.s<=-2)continue;const sc=r.s-.002*(Math.abs(dp)+Math.abs(dy)+Math.abs(dr));if(sc>bs){bs=sc;bp=[dp,dy,dr]}}
+  if(bp&&bs>.25)fr.R=mulM(base,rotQ(bp[0],bp[1],bp[2]));splat(fr,1);if(prog&&i%8==0)prog(frames.length,frames.length)}await tick()}
+}
 async function costurar360(frames,fovDeg,W,prog){
  const H=W/2,N=W*H,acc=new Float32Array(N*4);
  const sl=new Float32Array(W),cl=new Float32Array(W),sL=new Float32Array(H),cL=new Float32Array(H);
@@ -473,7 +511,7 @@ async function costurar360(frames,fovDeg,W,prog){
  for(let j=0;j<H;j++){const o=(.5-(j+.5)/H)*Math.PI;sL[j]=Math.sin(o);cL[j]=Math.cos(o)}
  for(let fi=0;fi<frames.length;fi++){
   const fr=frames[fi],vw=fr.cv.width,vh=fr.cv.height,px=fr.cv.getContext("2d").getImageData(0,0,vw,vh).data;
-  const R=fr.R,f=(Math.max(vw,vh)/2)/Math.tan(fovDeg*Math.PI/360),fw=fwdR(R);
+  const R=fr.R,gn=fr.gain||1,f=(Math.max(vw,vh)/2)/Math.tan(fovDeg*Math.PI/360),fw=fwdR(R);
   const cosLim=Math.cos(Math.atan(Math.hypot(vw,vh)/2/f)+.05);
   const r00=R[0][0],r10=R[1][0],r20=R[2][0],r01=R[0][1],r11=R[1][1],r21=R[2][1],r02=R[0][2],r12=R[1][2],r22=R[2][2];
   for(let j=0;j<H;j++){const cj=cL[j],sj=sL[j];
@@ -483,12 +521,12 @@ async function costurar360(frames,fovDeg,W,prog){
     const dep=-(r02*d0+r12*d1+r22*d2);if(dep<=1e-6)continue;
     const x=vw/2+(r00*d0+r10*d1+r20*d2)/dep*f,y=vh/2-(r01*d0+r11*d1+r21*d2)/dep*f;
     if(x<0||y<0||x>=vw-1||y>=vh-1)continue;
-    const nx=1-Math.abs(x/vw*2-1),ny=1-Math.abs(y/vh*2-1),w0=nx*ny,w=w0*w0;
+    const nx=1-Math.abs(x/vw*2-1),ny=1-Math.abs(y/vh*2-1),w0=nx*ny,w=w0*w0*w0*w0;
     const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,p=(y0*vw+x0)*4,q=p+vw*4;
     const k=(j*W+i)*4,a=(1-fx)*(1-fy),b=fx*(1-fy),c=(1-fx)*fy,e=fx*fy;
-    acc[k]+=w*(px[p]*a+px[p+4]*b+px[q]*c+px[q+4]*e);
-    acc[k+1]+=w*(px[p+1]*a+px[p+5]*b+px[q+1]*c+px[q+5]*e);
-    acc[k+2]+=w*(px[p+2]*a+px[p+6]*b+px[q+2]*c+px[q+6]*e);
+    acc[k]+=w*gn*(px[p]*a+px[p+4]*b+px[q]*c+px[q+4]*e);
+    acc[k+1]+=w*gn*(px[p+1]*a+px[p+5]*b+px[q+1]*c+px[q+5]*e);
+    acc[k+2]+=w*gn*(px[p+2]*a+px[p+6]*b+px[q+2]*c+px[q+6]*e);
     acc[k+3]+=w;
    }}
   if(prog)prog(fi+1,frames.length);await tick();
@@ -507,9 +545,9 @@ function mkViewer360(src){
   const f0=sy*cp,f1=cy*cp,f2=sp,r0=cy,r1=-sy,u0=-sy*sp,u1=-cy*sp,u2=cp;
   for(let y=0;y<h;y++){const py=(1-(y+.5)/h*2)*ty;for(let x=0;x<w;x++){const px=((x+.5)/w*2-1)*t;
    const d0=f0+r0*px+u0*py,d1=f1+r1*px+u1*py,d2=f2+u2*py,n=Math.sqrt(d0*d0+d1*d1+d2*d2);
-   let sx=Math.floor((Math.atan2(d0,d1)/(2*Math.PI)+.5)*SW);if(sx>=SW)sx=SW-1;if(sx<0)sx=0;
-   let sY=Math.floor((.5-Math.asin(d2/n)/Math.PI)*SH);if(sY>=SH)sY=SH-1;if(sY<0)sY=0;
-   const k=(y*w+x)*4,s=(sY*SW+sx)*4;o[k]=sd[s];o[k+1]=sd[s+1];o[k+2]=sd[s+2];o[k+3]=255}}
+   let fx=(Math.atan2(d0,d1)/(2*Math.PI)+.5)*SW-.5,fy=(.5-Math.asin(d2/n)/Math.PI)*SH-.5;if(fy<0)fy=0;if(fy>SH-1.001)fy=SH-1.001;
+   let x0=Math.floor(fx);const tx=fx-x0,ty=fy-Math.floor(fy),y0=Math.floor(fy);if(x0<0)x0+=SW;const x1=(x0+1)%SW,k=(y*w+x)*4,pa=(y0*SW+x0)*4,pb=(y0*SW+x1)*4,pc=((y0+1)*SW+x0)*4,pd=((y0+1)*SW+x1)*4,wa=(1-tx)*(1-ty),wb=tx*(1-ty),wc=(1-tx)*ty,wd=tx*ty;
+   o[k]=sd[pa]*wa+sd[pb]*wb+sd[pc]*wc+sd[pd]*wd;o[k+1]=sd[pa+1]*wa+sd[pb+1]*wb+sd[pc+1]*wc+sd[pd+1]*wd;o[k+2]=sd[pa+2]*wa+sd[pb+2]*wb+sd[pc+2]*wc+sd[pd+2]*wd;o[k+3]=255}}
   ctx.putImageData(im,0,0)}
  const ask=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  let drag=null;
@@ -533,7 +571,7 @@ async function capturar360(idx){
  const limpar=()=>{fim=true;cancelAnimationFrame(raf);removeEventListener("deviceorientation",onOri);if(stream)stream.getTracks().forEach(t=>t.stop())};
  const fechar=()=>{limpar();v.remove()};
  const onOri=e=>{if(e.alpha==null)return;ori={a:e.alpha,b:e.beta,g:e.gamma}};
- v.innerHTML=`<div class="pvi"><h3>Foto 360º</h3><p>Fique no centro do ambiente, com o celular em pé (retrato), e gire o corpo devagar. Aponte a mira para cada círculo e segure firme: a foto sai sozinha. São 46 fotos: uma volta na altura dos olhos, duas voltas inclinadas (cima e baixo) e teto e chão.</p><p class="mut2">Use o app instalado. Este recurso pede permissão de câmera e de sensores de movimento.</p><div class="row"><button class="pvb" data-x>Cancelar</button><button class="pvb on" data-go>Iniciar</button></div></div>`;
+ v.innerHTML=`<div class="pvi"><h3>Foto 360º</h3><p>Fique parado no centro do ambiente, com o celular em pé (retrato) e perto do corpo, e gire no próprio eixo, devagar. Quanto menos você andar, melhor a emenda. Aponte a mira para cada círculo e segure firme: a foto sai sozinha. São 46 fotos: uma volta na altura dos olhos, duas voltas inclinadas (cima e baixo) e teto e chão.</p><p class="mut2">Use o app instalado. Este recurso pede permissão de câmera e de sensores de movimento.</p><div class="row"><button class="pvb" data-x>Cancelar</button><button class="pvb on" data-go>Iniciar</button></div></div>`;
  v.querySelector("[data-x]").onclick=fechar;
  v.querySelector("[data-go]").onclick=async()=>{
   const msg=t=>{v.querySelector(".pvi p.mut2").textContent=t};
@@ -569,9 +607,9 @@ async function capturar360(idx){
    if(best){const c0=R[0][0]*best.dir[0]+R[1][0]*best.dir[1]+R[2][0]*best.dir[2],c1=R[0][1]*best.dir[0]+R[1][1]*best.dir[1]+R[2][1]*best.dir[2],c2=R[0][2]*best.dir[0]+R[1][2]*best.dir[1]+R[2][2]*best.dir[2];
     const inV=c2<0&&Math.abs(c0/-c2*fs)<W/2&&Math.abs(c1/-c2*fs)<H/2;
     if(!inV){const n=Math.hypot(c0,c1)||1,ax=W/2+c0/n*Math.min(W,H)*.36,ay=H/2-c1/n*Math.min(W,H)*.36,an=Math.atan2(-c1,c0);ctx.save();ctx.translate(ax,ay);ctx.rotate(an);ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-12,-14);ctx.lineTo(-12,14);ctx.closePath();ctx.fill();ctx.restore()}
-    if(bd<5&&speed<14){hold+=dt*1000;ctx.strokeStyle="#3cc86e";ctx.beginPath();ctx.arc(W/2,H/2,30,-Math.PI/2,-Math.PI/2+Math.min(1,hold/350)*2*Math.PI);ctx.stroke();if(hold>=350){hold=0;tirar(best,R,vw,vh,rot,bw,bh)}}else hold=0}
+    if(bd<5&&speed<10){hold+=dt*1000;ctx.strokeStyle="#3cc86e";ctx.beginPath();ctx.arc(W/2,H/2,30,-Math.PI/2,-Math.PI/2+Math.min(1,hold/350)*2*Math.PI);ctx.stroke();if(hold>=350){hold=0;tirar(best,R,vw,vh,rot,bw,bh)}}else hold=0}
    const n=alv.filter(o=>o.ok).length;ok.disabled=n<20;
-   top.textContent=n>=alv.length?"Pronto":(speed>=14?"Mais devagar":`${n}/${alv.length} · aponte a mira para um círculo`);
+   top.textContent=n>=alv.length?"Pronto":(speed>=10?"Mais devagar":`${n}/${alv.length} · aponte a mira para um círculo`);
    if(n>=alv.length&&!fim)terminar();
   }
   function tirar(o,R,vw,vh,rot,bw,bh){
@@ -588,8 +626,8 @@ async function capturar360(idx){
    const st=v.querySelector("[data-st]"),sl=v.querySelector("input"),fvEl=v.querySelector("[data-fv]"),sv=v.querySelector("[data-sv]");
    v.querySelector("[data-x]").onclick=()=>v.remove();
    const vw=mkViewer360(null);v.insertBefore(vw.el,v.firstChild);let seq=0;
-   const prev=async()=>{const my=++seq;sv.disabled=true;const c=await costurar360(frames,P360.dim,1024,(i,n)=>{if(my===seq)st.textContent=`Costurando ${i}/${n}…`});if(my!==seq)return;vw.setSource(c);st.textContent="Arraste para conferir";sv.disabled=false};
-   let tm=0;sl.oninput=()=>{P360.dim=+sl.value;fvEl.textContent=sl.value;clearTimeout(tm);tm=setTimeout(prev,450)};
+   const prev=async()=>{const my=++seq;sv.disabled=true;await alinhar360(frames,P360.dim,(i,n)=>{if(my===seq)st.textContent=`Alinhando fotos ${i}/${n}…`});if(my!==seq)return;const c=await costurar360(frames,P360.dim,1024,(i,n)=>{if(my===seq)st.textContent=`Costurando ${i}/${n}…`});if(my!==seq)return;vw.setSource(c);st.textContent="Arraste para conferir";sv.disabled=false};
+   let tm=0;sl.oninput=()=>{fvEl.textContent=sl.value};sl.onchange=()=>{P360.dim=+sl.value;clearTimeout(tm);tm=setTimeout(prev,200)};
    sv.onclick=async()=>{sv.disabled=true;try{localStorage.setItem("bb_camfov",P360.dim)}catch(e){}
     const c=await costurar360(frames,P360.dim,2048,(i,n)=>{st.textContent=`Gerando imagem final ${i}/${n}…`});
     const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.86));
