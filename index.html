@@ -186,29 +186,38 @@ function croqWallLen(a,k){const P=croqPts(a),A=P[k],B=P[(k+1)%P.length];return A
 function popFecha(){document.querySelectorAll(".bbpop,.bbpopbk").forEach(e=>e.remove())}
 function croqPopup(g,idx,novo){
  const a=L.ambientes[aberto],c=cqx(a),it=c[g][idx];if(!it)return;popFecha();
- const snap=JSON.parse(JSON.stringify(it)),isA=g==="aber",nome=isA?ABR[it.t].nome:PTS[it.t].nome,fm=v=>String(Math.round(v*100)/100).replace(".",",");
- const ops=paredesOpts(a,it.w);
+ const snap=JSON.parse(JSON.stringify(it)),isA=g==="aber",isF=!isA&&!!it.free,nome=isA?ABR[it.t].nome:PTS[it.t].nome,fm=fm2;
+ const ops=isF?"":paredesOpts(a,it.w);
  const F=(k,lb,v)=>`<label class="f">${lb}<input data-pf="${k}" inputmode="decimal" value="${esc(v)}"></label>`;
+ const campos=isF?F("x","À direita do canto 1 (m)",it.x)+F("y","Acima do canto 1 (m)",it.y)
+  :`<label class="f">Parede<select data-pf="w">${ops}</select></label>${F("d","Distância do início da parede (m)",it.d)}${isA?F("l","Largura (m)",it.l)+F("h","Altura (m)",it.h)+(it.t==="janela"?F("p","Peitoril, altura do chão (m)",it.p):""):F("alt","Altura do ponto (m)",it.alt)}`;
+ const bt=isF?`<button type="button" class="btn ghost sm" data-pq="cenamb">Centralizar no ambiente</button>`:`<button type="button" class="btn ghost sm" data-pq="cent">Centralizar na parede</button><button type="button" class="btn ghost sm" data-pq="ini">Encostar no início</button><button type="button" class="btn ghost sm" data-pq="fim">Encostar no fim</button>`;
  const bk=document.createElement("div");bk.className="bbpopbk";const pop=document.createElement("div");pop.className="bbpop";
- pop.innerHTML=`<h3>${novo?"Nova ":""}${nome}${novo?"":" · editar"}</h3><div class="pg"><label class="f">Parede<select data-pf="w">${ops}</select></label>${F("d","Distância do início da parede (m)",it.d)}${isA?F("l","Largura (m)",it.l)+F("h","Altura (m)",it.h)+(it.t==="janela"?F("p","Peitoril, altura do chão (m)",it.p):""):F("alt","Altura do ponto (m)",it.alt)}</div>
+ pop.innerHTML=`<h3>${novo?"Novo ":""}${nome}${novo?"":" · editar"}</h3><div class="pg">${campos}</div>
  <p class="mut" id="popinfo" style="margin:10px 0 0"></p>
- <div class="pq"><button type="button" class="btn ghost sm" data-pq="cent">Centralizar na parede</button><button type="button" class="btn ghost sm" data-pq="ini">Encostar no início</button><button type="button" class="btn ghost sm" data-pq="fim">Encostar no fim</button></div>
+ <div class="pq">${bt}</div>
  <div class="pb">${novo?"<span></span>":`<button type="button" class="btn ghost sm" data-pq="del" style="color:var(--bad)">Excluir</button>`}<div class="r"><button type="button" class="btn ghost" data-pq="cancel">Cancelar</button><button type="button" class="btn" data-pq="ok">Salvar</button></div></div>`;
  document.body.appendChild(bk);document.body.appendChild(pop);
  const q=k=>pop.querySelector(`[data-pf="${k}"]`),wid=()=>isA?n(it.l):0;
- const info=()=>{const Lg=croqWallLen(a,+it.w||0),sob=Lg-n(it.d)-wid();pop.querySelector("#popinfo").innerHTML=`Parede ${(+it.w||0)+1} mede <b>${f2(Lg)} m</b>. `+(isA?(sob<-.005?`<span style="color:var(--bad)">Passa ${f2(-sob)} m do fim da parede.</span>`:`Sobram ${f2(sob)} m depois.`):"")};
+ const info=()=>{const el=pop.querySelector("#popinfo");
+  if(isF){const P=croqPts(a),fora=!dentro([n(it.x),n(it.y)],P);el.innerHTML=`Medido a partir do canto 1 (ponto de partida do croqui). Cota fixa: ${it.t==="ralo"?"<b>piso (0,00 m)</b>":`<b>pé-direito (${f2(altPt(a,it))} m)</b>`}.`+(fora?` <span style="color:var(--bad)">O ponto está fora do ambiente.</span>`:"");return}
+  const Lg=croqWallLen(a,+it.w||0),sob=Lg-n(it.d)-wid();el.innerHTML=`Parede ${(+it.w||0)+1} mede <b>${f2(Lg)} m</b>. `+(isA?(sob<-.005?`<span style="color:var(--bad)">Passa ${f2(-sob)} m do fim da parede.</span>`:`Sobram ${f2(sob)} m depois.`):"Tomadas e interruptores na mesma posição se empilham: o mais baixo fica junto da parede.")};
  const vivo=()=>{info();croqDesenha()};
  const setD=v=>{it.d=fm(Math.max(0,v));q("d").value=it.d;vivo()};
  pop.addEventListener("input",e=>{const k=e.target.dataset.pf;if(!k)return;it[k]=k==="w"?+e.target.value:e.target.value;vivo()});
  pop.addEventListener("change",e=>{if(e.target.dataset.pf==="w"){it.w=+e.target.value;vivo()}});
- pop.addEventListener("click",e=>{const b=e.target.closest("[data-pq]");if(!b)return;const m=b.dataset.pq,Lg=croqWallLen(a,+it.w||0);
+ pop.addEventListener("click",e=>{const b=e.target.closest("[data-pq]");if(!b)return;const m=b.dataset.pq,Lg=isF?0:croqWallLen(a,+it.w||0);
   if(m==="cent")setD((Lg-wid())/2);else if(m==="ini")setD(0);else if(m==="fim")setD(Lg-wid());
+  else if(m==="cenamb"){const P=croqPts(a);it.x=fm(P.reduce((t,p)=>t+p[0],0)/P.length);it.y=fm(P.reduce((t,p)=>t+p[1],0)/P.length);q("x").value=it.x;q("y").value=it.y;vivo()}
   else if(m==="ok"){popFecha();salvar();croqAtualiza(true)}
   else if(m==="cancel"){if(novo)c[g].splice(idx,1);else Object.assign(it,snap);popFecha();croqAtualiza(true)}
   else if(m==="del"){c[g].splice(idx,1);popFecha();salvar();croqAtualiza(true)}});
- info();croqDesenha();const f=q(isA?"l":"alt");if(f){f.focus();f.select&&f.select()}}
+ info();croqDesenha();const f=q(isF?"x":isA?"l":"alt");if(f){f.focus();f.select&&f.select()}}
 function croqColoca(px,py){
  const cv=$("cq"),a=L.ambientes[aberto],c=cqx(a),Ly=cv._ly;if(!Ly)return;let best=null;
+ {const [g0,k0]=cv._tool.split(":");if(g0==="pts"&&FREE[k0]){if(!croqCompleto(a)){setStatus("Feche o ambiente e preencha as medidas antes de colocar ralo ou luz.");croqDesenha();return}
+  if(!dentro([px,py],Ly.pt)){setStatus("Toque dentro do ambiente.");croqDesenha();return}
+  c.pts.push({t:k0,free:true,x:fm2((px-Ly.pt[0][0])/Ly.s),y:fm2(-(py-Ly.pt[0][1])/Ly.s)});croqPopup("pts",c.pts.length-1,true);return}}
  Ly.edges.forEach(([p,q,i])=>{const r=distSeg(px,py,p,q);if(r.d<28&&(!best||r.d<best.d))best={d:r.d,t:r.t,k:i>=0?i:c.segs.length}});
  if(!best){croqDesenha();return}
  const Lg=croqWallLen(a,best.k);if(!Lg){croqDesenha();return}
@@ -216,8 +225,9 @@ function croqColoca(px,py){
  if(g==="aber"){const l=ABR[k].l_;c.aber.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Math.max(Lg-l,0),best.t*Lg-l/2))),l:fm(l),h:fm(ABR[k].h),p:fm(ABR[k].p)});croqPopup("aber",c.aber.length-1,true)}
  else{c.pts.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Lg,best.t*Lg))),alt:fm(PTS[k].alt)});croqPopup("pts",c.pts.length-1,true)}}
 function croqAchaItem(px,py,raio){
- const cv=$("cq"),Ly=cv._ly,a=L.ambientes[aberto],c=cqx(a);if(!Ly)return null;let best=null;
- [["aber",c.aber],["pts",c.pts]].forEach(([g,arr])=>arr.forEach((it,i)=>{const w=+it.w||0,A=Ly.pt[w],B=Ly.pt[(w+1)%Ly.pt.length];if(!A||!B)return;const Lg=croqWallLen(a,w)||1,fr=Math.max(0,Math.min(1,(n(it.d)+(g==="aber"?n(it.l)/2:0))/Lg)),x=A[0]+(B[0]-A[0])*fr,y=A[1]+(B[1]-A[1])*fr,d=Math.hypot(px-x,py-y);if(d<raio&&(!best||d<best.d))best={g,i,d}}));
+ const cv=$("cq"),Ly=cv._ly,a=L.ambientes[aberto],c=cqx(a);if(!Ly)return null;let best=null;const N=Ly.pt.length,rk=stackRank(c);
+ c.aber.forEach((it,i)=>{const o=itemPos(Ly,a,it,N),w=Math.max(n(it.l)*o.s,6),x=o.x+o.u[0]*w/2,y=o.y+o.u[1]*w/2,d=Math.hypot(px-x,py-y);if(d<raio&&(!best||d<best.d))best={g:"aber",i,d}});
+ c.pts.forEach((it,i)=>{const o=itemPos(Ly,a,it,N),of=11+rk[i]*17,x=o.x+o.nx*of,y=o.y+o.ny*of,d=Math.hypot(px-x,py-y);if(d<raio&&(!best||d<best.d))best={g:"pts",i,d}});
  return best}
 function croqToque(e){
  const cv=$("cq"),a=L.ambientes[aberto];a.croqui=a.croqui||{segs:[]};const c=a.croqui,Ly=cv._ly;
@@ -245,7 +255,7 @@ function medidas(a){
  const pd=campo(CAMPOS.find(x=>x.k==="pd"),a,"a");
  if(a.formato!=="Irregular"&&a.formato!=="Desenhar")return fmt+`<div class="g3">${["larg","comp"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}${pd}</div>${area(a)?`<p class="mut" style="margin:6px 0 0">Área: <b>${area(a)}</b></p>`:""}`;
  if(a.formato==="Desenhar"){a.croqui=a.croqui||{segs:[]};
-  return fmt+`<p class="mut" style="margin:8px 0 0">Prancheta: toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir.</p><div id="laser" style="margin-top:8px">${Laser.html()}</div><label class="f" style="margin-top:10px">Colocar na parede (toque no botão e depois na parede)</label><div class="chips add" style="margin-top:4px">${Object.keys(ABR).map(k=>`<button type="button" data-cqtool="aber:${k}">${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).map(k=>`<button type="button" data-cqtool="pts:${k}">${PTS[k].nome}</button>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
+  return fmt+`<p class="mut" style="margin:8px 0 0">Prancheta: toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir.</p><div id="laser" style="margin-top:8px">${Laser.html()}</div><label class="f" style="margin-top:10px">Colocar no desenho (toque no botão e depois na parede; ralo e luz, dentro do ambiente)</label><div class="chips add" style="margin-top:4px">${Object.keys(ABR).map(k=>`<button type="button" data-cqtool="aber:${k}">${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).map(k=>`<button type="button" data-cqtool="pts:${k}">${PTS[k].nome}</button>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
  const partes=a.partes&&a.partes.length?a.partes:[{l:"",c:""}];a.partes=partes;
  return fmt+`<p class="mut" style="margin:8px 0 0">Divida o ambiente em retângulos (um L vira 2 partes) e meça cada um. Tire também uma foto do croqui com a medida de cada parede.</p>
  ${partes.map((p,j)=>`<div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px"><label class="f">Parte ${j+1}: largura<input data-parte="${j}:l" inputmode="decimal" value="${esc(p.l)}"></label><label class="f">comprimento<input data-parte="${j}:c" inputmode="decimal" value="${esc(p.c)}"></label>${partes.length>1?`<button class="btn ghost sm" data-delparte="${j}" title="Remover parte" style="min-height:46px">×</button>`:"<span></span>"}</div>`).join("")}
@@ -455,7 +465,16 @@ async function gerarPdf(){
 // ---------- v2: portas, janelas, pontos, trena, DXF e 3D ----------
 const PTS={tomada:{l:"T",nome:"Tomada",alt:.3,cor:"#e0a800"},interruptor:{l:"I",nome:"Interruptor",alt:1.1,cor:"#e0a800"},luz:{l:"L",nome:"Ponto de luz",alt:2.6,cor:"#f2c230"},agua:{l:"A",nome:"Água",alt:.6,cor:"#2b7bbf"},esgoto:{l:"E",nome:"Esgoto",alt:0,cor:"#7a5230"},ralo:{l:"R",nome:"Ralo",alt:0,cor:"#777"}};
 const ABR={porta:{l:"P",nome:"Porta",l_:.8,h:2.1,p:0},janela:{l:"J",nome:"Janela",l_:1.2,h:1.2,p:1.1}};
-function cqx(a){a.croqui=a.croqui||{segs:[]};a.croqui.aber=a.croqui.aber||[];a.croqui.pts=a.croqui.pts||[];return a.croqui}
+const FREE={ralo:1,luz:1};
+const fm2=v=>String(Math.round(v*100)/100).replace(".",",");
+function altPt(a,x){return x.t==="ralo"?0:x.t==="luz"?(n(a.pd)||2.7):n(x.alt)}
+function cqx(a){a.croqui=a.croqui||{segs:[]};a.croqui.aber=a.croqui.aber||[];a.croqui.pts=a.croqui.pts||[];
+ a.croqui.pts.forEach(x=>{if(FREE[x.t]&&!x.free){const P=croqPts(a),w=+x.w||0;let px=0,py=0;if(croqCompleto(a)&&P[w]){const A=P[w],B=P[(w+1)%P.length],Lg=Math.hypot(B[0]-A[0],B[1]-A[1])||1,u=[(B[0]-A[0])/Lg,(B[1]-A[1])/Lg],nin=normalIn(P,u);px=A[0]+u[0]*n(x.d)+nin[0]*.3;py=A[1]+u[1]*n(x.d)+nin[1]*.3}x.free=true;x.x=fm2(px);x.y=fm2(py);delete x.w;delete x.d;delete x.alt}});
+ return a.croqui}
+function stackRank(c){const r=c.pts.map(()=>0),g={};c.pts.forEach((x,i)=>{if(x.free||(x.t!=="tomada"&&x.t!=="interruptor"))return;const w=+x.w||0;(g[w]=g[w]||[]).push(i)});
+ Object.values(g).forEach(ids=>{ids.sort((p,q)=>n(c.pts[p].d)-n(c.pts[q].d));let cl=[],st=0;const flush=()=>{cl.sort((p,q)=>n(c.pts[p].alt)-n(c.pts[q].alt));cl.forEach((id,j)=>r[id]=j);cl=[]};
+  ids.forEach(id=>{const d=n(c.pts[id].d);if(cl.length&&d-st>.06)flush();if(!cl.length)st=d;cl.push(id)});flush()});return r}
+function mundoP(a,G,p){const b=bbox(G.P),c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2],ps=a.pos||{x:c[0],y:c[1],r:0},q=rotP(p,c,ps.r||0);return[q[0]+ps.x,q[1]+ps.y]}
 function rotulos(arr,def){const c={};return arr.map(x=>{const k=def[x.t]?def[x.t].l:"?";c[k]=(c[k]||0)+1;return k+(arr.filter(y=>y.t===x.t).length>1?c[k]:"")})}
 function paredesOpts(a,sel){const N=(a.croqui.segs||[]).length;let o="";for(let k=0;k<N;k++)o+=`<option value="${k}" ${+sel===k?"selected":""}>Parede ${k+1}</option>`;if(croqCompleto(a))o+=`<option value="${N}" ${+sel===N?"selected":""}>Parede ${N+1} (fecha)</option>`;return o}
 function aberHtml(a){
@@ -463,7 +482,8 @@ function aberHtml(a){
  const rl=rotulos(c.aber,ABR),rp=rotulos(c.pts,PTS);
  const ab=c.aber.map((x,i)=>`<div class="abrow"><div class="abh"><b>${rl[i]}</b><span>${ABR[x.t].nome}</span><select data-abw="aber:${i}">${paredesOpts(a,x.w)}</select><button class="btn ghost sm" data-abdel="aber:${i}" aria-label="Remover">×</button></div>
   <div class="g4"><label class="f">Do início (m)<input data-abf="aber:${i}:d" inputmode="decimal" value="${esc(x.d)}"></label><label class="f">Largura<input data-abf="aber:${i}:l" inputmode="decimal" value="${esc(x.l)}"></label><label class="f">Altura<input data-abf="aber:${i}:h" inputmode="decimal" value="${esc(x.h)}"></label><label class="f">Peitoril<input data-abf="aber:${i}:p" inputmode="decimal" value="${esc(x.p)}"></label></div></div>`).join("");
- const pt=c.pts.map((x,i)=>`<div class="abrow"><div class="abh"><b>${rp[i]}</b><span>${PTS[x.t].nome}</span><select data-abw="pts:${i}">${paredesOpts(a,x.w)}</select><button class="btn ghost sm" data-abdel="pts:${i}" aria-label="Remover">×</button></div>
+ const pt=c.pts.map((x,i)=>x.free?`<div class="abrow"><div class="abh"><b>${rp[i]}</b><span>${PTS[x.t].nome} <span class="mut">(cota ${x.t==="ralo"?"do piso":"do pé-direito"})</span></span><button class="btn ghost sm" data-abdel="pts:${i}" aria-label="Remover">×</button></div>
+  <div class="g4"><label class="f">À direita do canto 1 (m)<input data-abf="pts:${i}:x" inputmode="decimal" value="${esc(x.x)}"></label><label class="f">Acima do canto 1 (m)<input data-abf="pts:${i}:y" inputmode="decimal" value="${esc(x.y)}"></label></div></div>`:`<div class="abrow"><div class="abh"><b>${rp[i]}</b><span>${PTS[x.t].nome}</span><select data-abw="pts:${i}">${paredesOpts(a,x.w)}</select><button class="btn ghost sm" data-abdel="pts:${i}" aria-label="Remover">×</button></div>
   <div class="g4"><label class="f">Do início (m)<input data-abf="pts:${i}:d" inputmode="decimal" value="${esc(x.d)}"></label><label class="f">Altura (m)<input data-abf="pts:${i}:alt" inputmode="decimal" value="${esc(x.alt)}"></label></div></div>`).join("");
  return `<div class="sec">Portas, janelas e pontos</div><p class="mut" style="margin:4px 0 0">Meça a partir do início de cada parede (o ponto da parede de número menor). Eles aparecem no croqui, no DXF e no modelo 3D.</p>${ab}${pt}
  <div class="chips add" style="margin-top:10px">${Object.keys(ABR).map(k=>`<button data-abadd="aber:${k}">+ ${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).map(k=>`<button data-abadd="pts:${k}">+ ${PTS[k].nome}</button>`).join("")}</div>`
@@ -479,7 +499,7 @@ function geom(a){
  return null
 }
 // desenho dos itens no croqui (canvas e PDF usam a mesma posição)
-function itemPos(Ly,a,x,N){const k=Math.min(+x.w||0,N-1),pt=Ly.pt,m=pt.length,p=pt[k%m],q=pt[(k+1)%m];const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1e-9,u=[(q[0]-p[0])/L,(q[1]-p[1])/L];
+function itemPos(Ly,a,x,N){if(x.free){const p0=Ly.pt[0];return{x:p0[0]+n(x.x)*Ly.s,y:p0[1]-n(x.y)*Ly.s,u:[1,0],nx:0,ny:0,s:Ly.s}}const k=Math.min(+x.w||0,N-1),pt=Ly.pt,m=pt.length,p=pt[k%m],q=pt[(k+1)%m];const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1e-9,u=[(q[0]-p[0])/L,(q[1]-p[1])/L];
  const cx=pt.reduce((t,z)=>t+z[0],0)/m,cy=pt.reduce((t,z)=>t+z[1],0)/m;let nx=-u[1],ny=u[0];if((cx-(p[0]+q[0])/2)*nx+(cy-(p[1]+q[1])/2)*ny<0){nx=-nx;ny=-ny}
  const s=Ly.s,d=Math.min(Math.max(n(x.d),0)*s,L);return{x:p[0]+u[0]*d,y:p[1]+u[1]*d,u,nx,ny,s}}
 function croqAberDesenha(g,Ly,a){
@@ -487,7 +507,7 @@ function croqAberDesenha(g,Ly,a){
  const rl=rotulos(c.aber,ABR),rp=rotulos(c.pts,PTS);g.save();g.lineCap="butt";g.font="700 11px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
  c.aber.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),w=Math.max(n(x.l)*o.s,6);g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x+o.u[0]*w,o.y+o.u[1]*w);g.lineWidth=7;g.strokeStyle=x.t==="porta"?"#a4482f":"#3a7ca5";g.stroke();
   g.fillStyle=g.strokeStyle;g.fillText(rl[i],o.x+o.u[0]*w/2+o.nx*-13,o.y+o.u[1]*w/2-o.ny*0+o.ny*-13)});
- c.pts.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),cx=o.x+o.nx*11,cy=o.y+o.ny*11;g.beginPath();g.arc(cx,cy,7,0,7);g.fillStyle=PTS[x.t].cor;g.fill();g.fillStyle="#222";g.fillText(rp[i].slice(0,1),cx,cy+.5)});
+ const rk=stackRank(c);c.pts.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),of=11+rk[i]*17,cx=o.x+o.nx*of,cy=o.y+o.ny*of;g.beginPath();g.arc(cx,cy,7,0,7);g.fillStyle=PTS[x.t].cor;g.fill();g.fillStyle="#222";g.fillText(rp[i].slice(0,1),cx,cy+.5)});
  g.restore()
 }
 function pdfAber(d,bx,by,Ly,a,cores){
@@ -495,11 +515,11 @@ function pdfAber(d,bx,by,Ly,a,cores){
  const rl=rotulos(c.aber,ABR),rp=rotulos(c.pts,PTS);d.setFont("helvetica","bold");d.setFontSize(5.5);
  c.aber.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),w=Math.max(n(x.l)*o.s,1.2);d.setLineWidth(1.3);d.setDrawColor(...(x.t==="porta"?[164,74,47]:[58,124,165]));d.line(bx+o.x,by+o.y,bx+o.x+o.u[0]*w,by+o.y+o.u[1]*w);
   d.setTextColor(...(x.t==="porta"?[164,74,47]:[58,124,165]));d.text(rl[i],bx+o.x+o.u[0]*w/2-o.nx*2.6,by+o.y+o.u[1]*w/2-o.ny*2.6+.7,{align:"center"})});
- c.pts.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),cx=bx+o.x+o.nx*2.2,cy=by+o.y+o.ny*2.2;d.setFillColor(224,168,0);d.circle(cx,cy,1.2,"F");d.setTextColor(40,40,40);d.text(rp[i].slice(0,1),cx,cy+.6,{align:"center"})})
+ const rk=stackRank(c);c.pts.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),of=2.2+rk[i]*3.4,cx=bx+o.x+o.nx*of,cy=by+o.y+o.ny*of;d.setFillColor(224,168,0);d.circle(cx,cy,1.2,"F");d.setTextColor(40,40,40);d.text(rp[i].slice(0,1),cx,cy+.6,{align:"center"})})
 }
 function aberTexto(a){const c=cqx(a),rl=rotulos(c.aber,ABR),rp=rotulos(c.pts,PTS);const f=v=>n(v)?f2(n(v)):"?";
  const ab=c.aber.map((x,i)=>`${rl[i]}: parede ${(+x.w||0)+1}, a ${f(x.d)} m do início, ${f(x.l)} x ${f(x.h)}${x.t==="janela"?", peitoril "+f(x.p):""}`).join("\n");
- const pt=c.pts.map((x,i)=>`${rp[i]} ${PTS[x.t].nome}: parede ${(+x.w||0)+1}, a ${f(x.d)} m, altura ${f(x.alt)}`).join("\n");return[ab,pt].filter(Boolean).join("\n")}
+ const pt=c.pts.map((x,i)=>(x.free?`${rp[i]} ${PTS[x.t].nome}: no ambiente (${f(x.x)} m à direita, ${f(x.y)} m acima do canto 1), cota ${x.t==="ralo"?"do piso":"do pé-direito ("+f2(altPt(a,x))+" m)"}`:`${rp[i]} ${PTS[x.t].nome}: parede ${(+x.w||0)+1}, a ${f(x.d)} m, altura ${f(x.alt)}`)).join("\n");return[ab,pt].filter(Boolean).join("\n")}
 // ---------- trena laser Bluetooth ----------
 const Laser={dev:null,nome:"",ok:false,ult:null,
  disp(){return !!(navigator.bluetooth&&navigator.bluetooth.requestDevice)},
@@ -541,7 +561,8 @@ function gerarDxf(un){
    if(x.t==="porta"){line(lay,p0[0],p0[1],p0[0]+nin[0]*l,p0[1]+nin[1]*l);const th=Math.atan2(u[1],u[0])*180/Math.PI,ph=Math.atan2(nin[1],nin[0])*180/Math.PI;const ccw=((ph-th+360)%360)<180;arc(lay,p0[0],p0[1],l,ccw?th:ph,ccw?th+90:ph+90<=360?ph+90:ph+90-360)}
    else{line(lay,p0[0]-nin[0]*.03,p0[1]-nin[1]*.03,p1[0]-nin[0]*.03,p1[1]-nin[1]*.03);line(lay,p0[0]+nin[0]*.03,p0[1]+nin[1]*.03,p1[0]+nin[0]*.03,p1[1]+nin[1]*.03)}
    txt(lay,p0[0]+nin[0]*.2,p0[1]+nin[1]*.2,.07,`${rl[i]} ${f2(l)}x${f2(n(x.h))}`+(x.t==="janela"?` pt ${f2(n(x.p))}`:""))});
-  G.pts.forEach((x,i)=>{const {A,u}=paredeVet(Q,Math.min(+x.w||0,N-1));const nin=normalIn(Q,u),d0=n(x.d),px=A[0]+u[0]*d0+nin[0]*.06,py=A[1]+u[1]*d0+nin[1]*.06;circ("BB_PONTOS",px,py,.05);txt("BB_PONTOS",px+nin[0]*.1,py+nin[1]*.1,.06,`${rp[i]} h${f2(n(x.alt))}`)});
+  const rk=stackRank({pts:G.pts});
+  G.pts.forEach((x,i)=>{let px,py,nx=.7,ny=.7;if(x.free){[px,py]=mundoP(a,G,[n(x.x),n(x.y)])}else{const {A,u}=paredeVet(Q,Math.min(+x.w||0,N-1)),nin=normalIn(Q,u),o=.06+rk[i]*.12;px=A[0]+u[0]*n(x.d)+nin[0]*o;py=A[1]+u[1]*n(x.d)+nin[1]*o;nx=nin[0];ny=nin[1]}circ("BB_PONTOS",px,py,.05);txt("BB_PONTOS",px+nx*.1,py+ny*.1,.06,`${rp[i]} h${f2(altPt(a,x))}`)});
   }
  const head=["0","SECTION","2","HEADER","9","$ACADVER","1","AC1009","9","$INSUNITS","70",String(U.ins),"0","ENDSEC","0","SECTION","2","TABLES","0","TABLE","2","LAYER","70",String(LAY.length)];
  LAY.forEach(([n_,c])=>head.push("0","LAYER","2",n_,"70","0","62",String(c),"6","CONTINUOUS"));
@@ -586,8 +607,9 @@ function gerarDae(){
     if(it.t==="janela"){const a0=pt(it.s0),a1=pt(it.s1);const h=T/2;prisma("vidro",[a0[0]+no[0]*(h-.005),a0[1]+no[1]*(h-.005)],[a1[0]+no[0]*(h-.005),a1[1]+no[1]*(h-.005)],[a0[0]+no[0]*(h+.005),a0[1]+no[1]*(h+.005)],[a1[0]+no[0]*(h+.005),a1[1]+no[1]*(h+.005)],it.z0,it.z1)}
     s=it.s1}
    seg(s,Lg,0,H);
-   G.pts.filter(x=>Math.min(+x.w||0,N-1)===k).forEach(x=>{const d=Math.min(Math.max(n(x.d),0),Lg),al=n(x.alt),a0=pt(Math.max(0,d-.045)),a1=pt(Math.min(Lg,d+.045)),mat=x.t==="tomada"||x.t==="interruptor"?"tomada":x.t;
+   G.pts.filter(x=>!x.free&&Math.min(+x.w||0,N-1)===k).forEach(x=>{const d=Math.min(Math.max(n(x.d),0),Lg),al=n(x.alt),a0=pt(Math.max(0,d-.045)),a1=pt(Math.min(Lg,d+.045)),mat=x.t==="tomada"||x.t==="interruptor"?"tomada":x.t;
     const z0=Math.max(0,al-.045),z1=Math.min(H,al+.045);prisma(mat,a0,a1,[a0[0]+nin[0]*.02,a0[1]+nin[1]*.02],[a1[0]+nin[0]*.02,a1[1]+nin[1]*.02],z0,z1)})}
+  G.pts.filter(x=>x.free).forEach(x=>{const [px,py]=mundoP(a,G,[n(x.x),n(x.y)]),hh=.05,z0=x.t==="ralo"?0:Math.max(0,H-.06),z1=x.t==="ralo"?.02:H;prisma(x.t,[px-hh,py-hh],[px+hh,py-hh],[px-hh,py+hh],[px+hh,py+hh],z0,z1)});
   geos.push({nome:a.nome,V,tris})}
  const X=s=>String(s).replace(/[<>&"]/g,"");
  const eff=Object.entries(mats).map(([k,c])=>`<effect id="e_${k}"><profile_COMMON><technique sid="c"><lambert><diffuse><color>${c[0]} ${c[1]} ${c[2]} 1</color></diffuse>${c[3]<1?`<transparency><float>${c[3]}</float></transparency>`:""}</lambert></technique></profile_COMMON></effect>`).join("");
@@ -706,9 +728,10 @@ document.addEventListener("click",async e=>{
   else{L.ambientes.forEach(x=>{delete x.pos});planInit();salvar();plantaDesenha()}return}
  if(t.dataset.laser){try{await Laser.conectar()}catch(err){setStatus("Trena: "+((err&&err.message)||"não conectou"));Laser.atualiza()}return}
  if(t.dataset.un){dxfUn=t.dataset.un;t.parentNode.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===t));return}
- if(t.dataset.cqtool){const cv=$("cq");if(!cv)return;cv._tool=cv._tool===t.dataset.cqtool?null:t.dataset.cqtool;document.querySelectorAll("[data-cqtool]").forEach(b=>b.classList.toggle("on",b.dataset.cqtool===cv._tool));setStatus(cv._tool?"Toque na parede para colocar":"");return}
+ if(t.dataset.cqtool){const cv=$("cq");if(!cv)return;cv._tool=cv._tool===t.dataset.cqtool?null:t.dataset.cqtool;document.querySelectorAll("[data-cqtool]").forEach(b=>b.classList.toggle("on",b.dataset.cqtool===cv._tool));setStatus(cv._tool?(FREE[cv._tool.split(":")[1]]?"Toque dentro do ambiente para colocar":"Toque na parede para colocar"):"");return}
  if(t.dataset.abadd&&aberto>=0){const a=L.ambientes[aberto],c=cqx(a),[g,k]=t.dataset.abadd.split(":");const w=Math.max(0,c.segs.length-1);
   if(g==="aber"){c.aber.push({t:k,w,d:"",l:String(ABR[k].l_).replace(".",","),h:String(ABR[k].h).replace(".",","),p:String(ABR[k].p).replace(".",",")})}
+  else if(FREE[k]){const P=croqPts(a),cx=P.reduce((t_,p)=>t_+p[0],0)/P.length,cy=P.reduce((t_,p)=>t_+p[1],0)/P.length;c.pts.push({t:k,free:true,x:fm2(cx),y:fm2(cy)})}
   else c.pts.push({t:k,w,d:"",alt:String(PTS[k].alt).replace(".",",")});
   salvar();croqAtualiza(true);return}
  if(t.dataset.abdel&&aberto>=0){const [g,i]=t.dataset.abdel.split(":");cqx(L.ambientes[aberto])[g].splice(+i,1);salvar();croqAtualiza(true);return}
