@@ -399,7 +399,7 @@ function telaLev(){
    <div class="sec">Fotos</div>${fotosHtml(a.fotos,i)}
    <label class="chk"><input type="checkbox" data-ok="${i}" ${a.ok?"checked":""}> Ambiente conferido</label>
    <div class="row" style="margin-top:14px"><span></span><button class="btn ghost sm" data-delamb="${i}">Excluir ambiente</button></div></div>`:""}</div>`).join("")}
- <div class="card"><span class="mut">Adicionar ambiente</span><div class="chips add" style="margin-top:8px">${TIPOS.map(t=>`<button data-add="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div></div>
+ <div class="card"><label class="f" for="novoAmb">Adicionar ambiente</label><div style="display:flex;gap:8px;margin-top:6px"><select id="novoAmb" style="flex:1;min-width:0">${TIPOS.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select><button type="button" class="btn" data-addsel="1" style="flex:none">+ Adicionar</button></div></div>
  ${plantaHtml()}
  ${exportHtml()}
  <div style="margin-top:28px;text-align:center"><button class="btn ghost sm" data-act="dellev">Excluir este levantamento</button></div>`;
@@ -715,7 +715,7 @@ const nomeBase=()=>(L.cliente||"cliente").replace(/[^\p{L}\p{N} ]/gu,"").trim()+
 let dxfUn="m";
 function exportHtml(){
  const prontos=L.ambientes.filter(a=>geom(a)).length;
- return `<div class="card"><h2>Exportar</h2><p class="mut" style="margin:6px 0 0">${prontos} de ${L.ambientes.length} ambiente(s) com medidas completas para desenho e 3D (retangular com largura e comprimento, ou croqui fechado).</p>
+ return `<div class="card"><h2>Exportar</h2><p class="mut" style="margin:6px 0 0">${prontos} de ${L.ambientes.length} ambiente(s) com medidas completas para desenho e 3D (croqui fechado).</p>
  <div class="row" style="margin-top:12px;justify-content:flex-start;gap:8px;flex-wrap:wrap"><span class="mut">Unidade do DXF</span><div class="chips">${["cm","m","mm"].map(u=>`<button data-un="${u}" class="${dxfUn===u?"on":""}">${u}</button>`).join("")}</div></div>
  <div class="g2" style="margin-top:12px"><button class="btn ghost" data-act="dxf">Baixar DXF (AutoCAD)</button><button class="btn ghost" data-act="dae">Baixar 3D (SketchUp)</button></div>
  ${mcp?`<button class="btn" style="width:100%;margin-top:8px" data-act="tudo">Salvar PDF, DXF e 3D no Drive</button>`:""}
@@ -817,7 +817,7 @@ document.addEventListener("click",async e=>{
  if(t.dataset.abrir){abrir(t.dataset.abrir);return}
  if(t.dataset.cli!=null){iniciarCliente(+t.dataset.cli);return}
  if(t.dataset.tog!=null){const v=t.dataset.tog==="g"?"g":+t.dataset.tog;aberto=aberto===v?-1:v;render();const el=document.querySelectorAll(".amb")[v==="g"?0:v+1];if(el&&aberto!==-1)el.scrollIntoView({block:"start",behavior:"smooth"});return}
- if(t.dataset.add){const nome=t.dataset.add;const cnt=L.ambientes.filter(x=>x.nome.startsWith(nome)).length;L.ambientes.push({nome:cnt?nome+" "+(cnt+1):nome,fotos:[]});aberto=L.ambientes.length-1;render();salvar();const els=document.querySelectorAll(".amb");els[els.length-1].scrollIntoView({block:"start",behavior:"smooth"});return}
+ if(t.dataset.add||t.dataset.addsel){const nome=t.dataset.add||($("novoAmb")||{}).value;if(!nome)return;const cnt=L.ambientes.filter(x=>x.nome.startsWith(nome)).length;L.ambientes.push({nome:cnt?nome+" "+(cnt+1):nome,fotos:[]});aberto=L.ambientes.length-1;render();salvar();const els=document.querySelectorAll(".amb");els[els.length-1].scrollIntoView({block:"start",behavior:"smooth"});return}
  if(t.dataset.pl){if(t.dataset.pl==="rot"){if(planSel<0){setStatus("Toque em um ambiente na planta primeiro.");return}const z=salas().find(q=>q.i===planSel);if(z){const b=bbox(z.G.P),c0=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];z.a.pos.r=((z.a.pos.r||0)+90)%360;snapSala(salas(),planSel);salvar();plantaDesenha()}}
   else{L.ambientes.forEach(x=>{delete x.pos});planInit();salvar();plantaDesenha()}return}
  if(t.dataset.laser){try{await Laser.conectar()}catch(err){setStatus("Trena: "+((err&&err.message)||"não conectou"));Laser.atualiza()}return}
