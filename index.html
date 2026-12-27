@@ -282,7 +282,8 @@ function croqInit(){
  cv.addEventListener("pointerup",fim);cv.addEventListener("pointercancel",()=>{d=null;croqDesenha()});
 }
 function medidas(a){
- const fmt=`<label class="f">Formato do ambiente</label><div class="chips" style="margin-top:6px">${["Retangular","Irregular","Desenhar"].map(o=>`<button type="button" data-a="formato" data-v="${o}" class="${(a.formato||"Retangular")===o?"on":""}">${o}</button>`).join("")}${a.formato==="Desenhar"?`<button type="button" class="hq${ajudaDes?" on":""}" data-help="1" aria-label="Ajuda do desenho">?</button>`:""}</div>`;
+ if(a.formato!=="Desenhar"){if(!(a.croqui&&a.croqui.segs&&a.croqui.segs.length)&&(a.formato||"Retangular")==="Retangular"&&n(a.larg)&&n(a.comp))a.croqui={fechado:true,segs:[{a:0,m:a.larg},{a:270,m:a.comp},{a:180,m:a.larg},{a:90,m:a.comp}],aber:[],pts:[]};a.formato="Desenhar";salvar()}
+ const fmt=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><label class="f" style="margin:0">Desenho do ambiente</label><button type="button" class="hq${ajudaDes?" on":""}" data-help="1" aria-label="Ajuda do desenho" style="margin-left:0">?</button></div>`;
  const pd=campo(CAMPOS.find(x=>x.k==="pd"),a,"a");
  if(a.formato!=="Irregular"&&a.formato!=="Desenhar")return fmt+`<div class="g3">${["larg","comp"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}${pd}</div>${area(a)?`<p class="mut" style="margin:6px 0 0">Área: <b>${area(a)}</b></p>`:""}`;
  if(a.formato==="Desenhar"){a.croqui=a.croqui||{segs:[]};
