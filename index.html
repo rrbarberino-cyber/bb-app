@@ -386,6 +386,7 @@ function telaLev(){
  <div class="card"><h2>Dados da visita</h2>
   <label class="f">Cliente<input data-h="cliente" value="${esc(L.cliente)}" placeholder="Nome do cliente"></label>
   <label class="f">Endereço do imóvel<input data-h="endereco" value="${esc(L.endereco)}" placeholder="Rua, número, bairro"></label>
+  <label class="f">Coordenadas (GPS)<div style="display:flex;gap:8px"><input id="coordIn" data-h="coord" inputmode="decimal" value="${esc(L.coord||"")}" placeholder="-2.530000, -44.300000" style="flex:1;min-width:0"><button type="button" class="btn ghost" data-geo="1" style="flex:none">Pegar</button></div></label><div id="geoMsg" class="mut" style="font-size:13px;margin:-4px 0 6px">${L.coord?`<a href="https://www.google.com/maps?q=${encodeURIComponent(L.coord)}" target="_blank" rel="noopener">Abrir no mapa</a>`:"Toque em Pegar estando no imóvel."}</div>
   ${L.cardId?`<p class="mut" style="margin:10px 0 0">Card <b>${esc(L.cardNome)}</b>${L.visita?" · visita: <b>"+esc(L.visita)+"</b>":""}<br>Pasta no Drive: ${L.pastaId?"<b>"+esc(L.pastaNome)+"</b>":"será procurada ao salvar"}${L.driveLink?` · <a href="${esc(L.driveLink)}" target="_blank" rel="noopener" style="color:var(--terra)">PDF salvo</a>`:""}</p>`:""}
   <div class="g2"><label class="f">Data<input type="date" data-h="data" value="${esc(L.data)}"></label><label class="f">Responsável<input data-h="resp" value="${esc(L.resp)}" placeholder="Rhafael, Thay"></label></div>
  </div>
@@ -480,7 +481,7 @@ async function gerarPdf(){
  d.setFont("helvetica","bold");d.setFontSize(7.5);d.setTextColor(...T);d.text("BALDEZ BARBERINO",X,y,{charSpace:1.6});y+=2.5;d.setDrawColor(...T);d.setLineWidth(.4);d.line(X,y,X+W,y);y+=9;
  d.setFont("times","normal");d.setFontSize(20);d.setTextColor(...I);d.text("Levantamento do imóvel",X,y);y+=4;
  const tot=L.ambientes.reduce((s,a)=>s+areaNum(a),0);
- const gi=grade([{lb:"Cliente",v:L.cliente||"—",span:2},{lb:"Data da visita",v:fmtData(L.data)||"—"},{lb:"Responsável",v:L.resp||"—"},{lb:"Endereço",v:L.endereco||"—",span:2},{lb:"Área somada",v:tot?f2(tot)+" m2":"—"},{lb:"Ambientes",v:String(L.ambientes.length)}],W,4);
+ const gi=grade([{lb:"Cliente",v:L.cliente||"—",span:2},{lb:"Data da visita",v:fmtData(L.data)||"—"},{lb:"Responsável",v:L.resp||"—"},{lb:"Endereço",v:(L.endereco||"—")+(L.coord?" ("+L.coord+")":""),span:2},{lb:"Área somada",v:tot?f2(tot)+" m2":"—"},{lb:"Ambientes",v:String(L.ambientes.length)}],W,4);
  gdesenha(gi,X,y);y+=gi.h+2;
  // imóvel
  const itG=GERAIS.map(c=>{const v=valTxt(c,L.gerais);return v?{lb:c.lb.replace(/\s*\(.*\)/,""),v,span:(c.t==="area"||v.length>42)?3:1}:null}).filter(Boolean);
@@ -817,6 +818,9 @@ document.addEventListener("click",async e=>{
  if(t.dataset.abrir){abrir(t.dataset.abrir);return}
  if(t.dataset.cli!=null){iniciarCliente(+t.dataset.cli);return}
  if(t.dataset.tog!=null){const v=t.dataset.tog==="g"?"g":+t.dataset.tog;aberto=aberto===v?-1:v;render();const el=document.querySelectorAll(".amb")[v==="g"?0:v+1];if(el&&aberto!==-1)el.scrollIntoView({block:"start",behavior:"smooth"});return}
+ if(t.dataset.geo){const m=$("geoMsg");if(!navigator.geolocation){if(m)m.textContent="Este navegador não fornece a localização. Digite as coordenadas.";return}
+  if(m)m.textContent="Buscando localização...";
+  navigator.geolocation.getCurrentPosition(p=>{L.coord=p.coords.latitude.toFixed(6)+", "+p.coords.longitude.toFixed(6);const e=$("coordIn");if(e)e.value=L.coord;salvar();if(m)m.innerHTML=`Precisão de cerca de ${Math.round(p.coords.accuracy)} m. <a href="https://www.google.com/maps?q=${encodeURIComponent(L.coord)}" target="_blank" rel="noopener">Abrir no mapa</a>`},er=>{if(m)m.textContent=er.code===1?"Localização negada. Permita o acesso à localização no navegador ou digite as coordenadas.":"Não consegui obter a localização. Tente de novo ao ar livre ou digite as coordenadas."},{enableHighAccuracy:true,timeout:20000,maximumAge:0});return}
  if(t.dataset.add||t.dataset.addsel){const nome=t.dataset.add||($("novoAmb")||{}).value;if(!nome)return;const cnt=L.ambientes.filter(x=>x.nome.startsWith(nome)).length;L.ambientes.push({nome:cnt?nome+" "+(cnt+1):nome,fotos:[]});aberto=L.ambientes.length-1;render();salvar();const els=document.querySelectorAll(".amb");els[els.length-1].scrollIntoView({block:"start",behavior:"smooth"});return}
  if(t.dataset.pl){if(t.dataset.pl==="rot"){if(planSel<0){setStatus("Toque em um ambiente na planta primeiro.");return}const z=salas().find(q=>q.i===planSel);if(z){const b=bbox(z.G.P),c0=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];z.a.pos.r=((z.a.pos.r||0)+90)%360;snapSala(salas(),planSel);salvar();plantaDesenha()}}
   else{L.ambientes.forEach(x=>{delete x.pos});planInit();salvar();plantaDesenha()}return}
