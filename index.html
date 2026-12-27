@@ -504,7 +504,7 @@ function areaAssin(P){let s=0;for(let i=0;i<P.length;i++){const q=P[(i+1)%P.leng
 function normalIn(P,u){return areaAssin(P)>=0?[-u[1],u[0]]:[u[1],-u[0]]}
 // geometria utilizável do ambiente
 function geom(a){
- if(a.formato==="Desenhar"&&croqCompleto(a)){const P=croqPts(a);const c=cqx(a);return{P,aber:c.aber,pts:c.pts,pd:n(a.pd)||2.7,wallsN:P.length}}
+ if(a.formato==="Desenhar"&&croqCompleto(a)){const P=croqPts(a).slice();while(P.length>3&&Math.hypot(P[P.length-1][0]-P[0][0],P[P.length-1][1]-P[0][1])<1e-6)P.pop();const c=cqx(a);return{P,aber:c.aber,pts:c.pts,pd:n(a.pd)||2.7,wallsN:P.length}}
  if((a.formato||"Retangular")==="Retangular"&&n(a.larg)&&n(a.comp)){const l=n(a.larg),c=n(a.comp);return{P:[[0,0],[l,0],[l,c],[0,c]],aber:[],pts:[],pd:n(a.pd)||2.7,wallsN:4}}
  return null
 }
