@@ -250,6 +250,7 @@ function croqToque(e){
  if(c.segs.length>=2&&Ly&&Math.hypot(Ly.pt[0][0]-px,Ly.pt[0][1]-py)<26){c.fechado=true;salvar();croqAtualiza(true);const j=c.segs.findIndex(s=>!n(s.m));if(j>=0)croqEdita(j);return}
  if(!c.segs.length){if(!cv._start){cv._start=[px,py];croqDesenha();return}const st=cv._start;cv._start=null;if(Math.hypot(px-st[0],py-st[1])>=16)croqAddSeg(px-st[0],py-st[1]);else croqDesenha();return}
  const en=Ly.pt[Ly.pt.length-1];if(Math.hypot(px-en[0],py-en[1])>=16)croqAddSeg(px-en[0],py-en[1]);else croqDesenha()}
+if(!window._cqFora){window._cqFora=1;document.addEventListener("pointerdown",e=>{const cv=$("cq");if(!cv||!cv._sel)return;if(e.target.closest&&(e.target.closest(".cqwrap")||e.target.closest(".cqo")||e.target.closest("[data-cqtool]")))return;cv._sel=null;cv._editKey=null;document.querySelectorAll(".cqo").forEach(x=>x.remove());croqDesenha()},true)}
 function croqInit(){
  const cv=$("cq");if(!cv)return;croqDesenha();let d=null;
  cv.addEventListener("pointerdown",e=>{d={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
