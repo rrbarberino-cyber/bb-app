@@ -267,10 +267,11 @@ if(!window._cqFora){window._cqFora=1;document.addEventListener("pointerdown",e=>
 function croqInit(){
  const cv=$("cq");if(!cv)return;croqDesenha();let d=null;
  cv.addEventListener("pointerdown",e=>{d={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
- cv.addEventListener("pointermove",e=>{if(!d||cv._tool)return;croqDesenha({dx:e.clientX-d.x,dy:e.clientY-d.y})});
+ const trav=()=>{const a=L.ambientes[aberto];return cv._tool||modoPar||(a&&a.croqui&&a.croqui.fechado)};
+ cv.addEventListener("pointermove",e=>{if(!d||trav())return;croqDesenha({dx:e.clientX-d.x,dy:e.clientY-d.y})});
  const fim=e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d=null;const len=Math.hypot(dx,dy);
   if(len<16){croqToque(e);return}
-  if(cv._tool){croqDesenha();return}
+  if(trav()){croqDesenha();return}
   cv._start=null;croqAddSeg(dx,dy)};
  cv.addEventListener("pointerup",fim);cv.addEventListener("pointercancel",()=>{d=null;croqDesenha()});
 }
