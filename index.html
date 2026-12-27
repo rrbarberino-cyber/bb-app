@@ -121,7 +121,7 @@ function croqLayout(a,Wd,Ht,pad,cap,off){
  const ox=(Wd-(x1-x0)*s)/2-x0*s,oy=(Ht+(y1-y0)*s)/2+y0*s;
  const pt=P.map(p=>[ox+p[0]*s,oy-p[1]*s]);
  const cx=pt.reduce((t,p)=>t+p[0],0)/pt.length,cy=pt.reduce((t,p)=>t+p[1],0)/pt.length;
- const lab=[];const edges=pt.map((p,i)=>i<pt.length-1?[p,pt[i+1],i]:((c.fechado||croqCompleto(a))&&pt.length>2?[p,pt[0],-1]:null)).filter(Boolean);
+ const lab=[];const edges=pt.map((p,i)=>i<pt.length-1?[p,pt[i+1],i]:((c.fechado||croqCompleto(a))&&pt.length>2?[p,pt[0],-1]:null)).filter(Boolean).filter(e=>!(e[2]<0&&Math.hypot(e[1][0]-e[0][0],e[1][1]-e[0][1])<1));
  const sa=pt.reduce((t,p,i)=>{const q=pt[(i+1)%pt.length];return t+(p[0]*q[1]-q[0]*p[1])},0);
  edges.forEach(([p,q,i])=>{const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;const ex=q[0]-p[0],ey=q[1]-p[1],el=Math.hypot(ex,ey)||1;let nx=ey/el,ny=-ex/el;if(sa<0){nx=-nx;ny=-ny}
   let ang=Math.atan2(ey,ex);if(ang>Math.PI/2)ang-=Math.PI;else if(ang<-Math.PI/2)ang+=Math.PI;
@@ -182,9 +182,9 @@ function croqCampoEdita(p){const cv=$("cq");if(!cv)return;document.querySelector
  const el=document.createElement("input");el.className="cqo";el.setAttribute("inputmode","decimal");el.placeholder="m";el.value=p.val;
  el.style.left=Math.min(Math.max(p.x-44,4),cv.clientWidth-92)+"px";el.style.top=Math.min(Math.max(p.y-19,4),cv.clientHeight-42)+"px";
  cv.parentNode.appendChild(el);
- el.addEventListener("input",()=>{p.set(el.value);salvar();croqAtualiza(true)});
+ el.addEventListener("input",()=>{const ok=p.set(el.value)!==false;el.style.outline=ok?"":"2px solid #c0392b";if(ok){salvar();croqAtualiza(true)}});
  el.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();el.blur()}});
- el.addEventListener("blur",()=>{setTimeout(()=>{el.remove();if(cv._editKey===p.key){cv._editKey=null;croqDesenha()}},80)});
+ el.addEventListener("blur",()=>{setTimeout(()=>{el.remove();cv._bad=null;if(cv._editKey===p.key){cv._editKey=null;croqDesenha()}},80)});
  el.focus();if(el.select)el.select()}
 function croqAddSeg(dx,dy){
  const cv=$("cq"),a=L.ambientes[aberto];a.croqui=a.croqui||{segs:[]};const len=Math.hypot(dx,dy);
@@ -479,6 +479,10 @@ async function gerarPdf(){
 const PTS={tomada:{l:"T",nome:"Tomada",alt:.3,cor:"#e0a800"},interruptor:{l:"I",nome:"Interruptor",alt:1.1,cor:"#e0a800"},luz:{l:"L",nome:"Ponto de luz",alt:2.6,cor:"#f2c230"},agua:{l:"A",nome:"Água",alt:.6,cor:"#2b7bbf"},esgoto:{l:"E",nome:"Esgoto",alt:0,cor:"#7a5230"},ralo:{l:"R",nome:"Ralo",alt:0,cor:"#777"}};
 const ABR={porta:{l:"P",nome:"Porta",l_:.8,h:2.1,p:0},janela:{l:"J",nome:"Janela",l_:1.2,h:1.2,p:1.1}};
 const FREE={ralo:1,luz:1};
+function freeBB(a){const P=croqPts(a);return{x0:Math.min(...P.map(p=>p[0])),y1:Math.max(...P.map(p=>p[1])),P}}
+function freeL(a,it){const b=freeBB(a);return n(it.x)-b.x0}
+function freeT(a,it){const b=freeBB(a);return b.y1-n(it.y)}
+function freeSet(a,it,fx,fy){const b=freeBB(a),nx=fx==null?n(it.x):b.x0+n(fx),ny=fy==null?n(it.y):b.y1-n(fy);if(n(fx==null?0:fx)<0||n(fy==null?0:fy)<0)return false;if(!dentro([nx,ny],b.P))return false;it.x=fm2(nx);it.y=fm2(ny);return true}
 const fm2=v=>String(Math.round(v*100)/100).replace(".",",");
 function altPt(a,x){return x.t==="ralo"?0:x.t==="luz"?(n(a.pd)||2.7):n(x.alt)}
 function cqx(a){a.croqui=a.croqui||{segs:[]};a.croqui.aber=a.croqui.aber||[];a.croqui.pts=a.croqui.pts||[];
@@ -496,7 +500,7 @@ function aberHtml(a){
  const ab=c.aber.map((x,i)=>`<div class="abrow"><div class="abh"><b>${rl[i]}</b><span>${ABR[x.t].nome}</span><select data-abw="aber:${i}">${paredesOpts(a,x.w)}</select><button class="btn ghost sm" data-abdel="aber:${i}" aria-label="Remover">×</button></div>
   <div class="g4"><label class="f">Do início (m)<input data-abf="aber:${i}:d" inputmode="decimal" value="${esc(x.d)}"></label><label class="f">Largura<input data-abf="aber:${i}:l" inputmode="decimal" value="${esc(x.l)}"></label><label class="f">Altura<input data-abf="aber:${i}:h" inputmode="decimal" value="${esc(x.h)}"></label><label class="f">Peitoril<input data-abf="aber:${i}:p" inputmode="decimal" value="${esc(x.p)}"></label></div></div>`).join("");
  const pt=c.pts.map((x,i)=>x.free?`<div class="abrow"><div class="abh"><b>${rp[i]}</b><span>${PTS[x.t].nome} <span class="mut">(cota ${x.t==="ralo"?"do piso":"do pé-direito"})</span></span><button class="btn ghost sm" data-abdel="pts:${i}" aria-label="Remover">×</button></div>
-  <div class="g4"><label class="f">À direita do canto 1 (m)<input data-abf="pts:${i}:x" inputmode="decimal" value="${esc(x.x)}"></label><label class="f">Acima do canto 1 (m)<input data-abf="pts:${i}:y" inputmode="decimal" value="${esc(x.y)}"></label></div></div>`:`<div class="abrow"><div class="abh"><b>${rp[i]}</b><span>${PTS[x.t].nome}</span><select data-abw="pts:${i}">${paredesOpts(a,x.w)}</select><button class="btn ghost sm" data-abdel="pts:${i}" aria-label="Remover">×</button></div>
+  <div class="g4"><label class="f">Da parede esquerda (m)<input data-abfx="${i}:x" inputmode="decimal" value="${fm2(freeL(a,x))}"></label><label class="f">Do topo (m)<input data-abfx="${i}:y" inputmode="decimal" value="${fm2(freeT(a,x))}"></label></div></div>`:`<div class="abrow"><div class="abh"><b>${rp[i]}</b><span>${PTS[x.t].nome}</span><select data-abw="pts:${i}">${paredesOpts(a,x.w)}</select><button class="btn ghost sm" data-abdel="pts:${i}" aria-label="Remover">×</button></div>
   <div class="g4"><label class="f">Do início (m)<input data-abf="pts:${i}:d" inputmode="decimal" value="${esc(x.d)}"></label><label class="f">Altura (m)<input data-abf="pts:${i}:alt" inputmode="decimal" value="${esc(x.alt)}"></label></div></div>`).join("");
  return `<div class="sec">Portas, janelas e pontos</div><p class="mut" style="margin:4px 0 0">Meça a partir do início de cada parede (o ponto da parede de número menor). Eles aparecem no croqui, no DXF e no modelo 3D.</p>${ab}${pt}
  <div class="chips add" style="margin-top:10px">${Object.keys(ABR).map(k=>`<button data-abadd="aber:${k}">+ ${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).map(k=>`<button data-abadd="pts:${k}">+ ${PTS[k].nome}</button>`).join("")}</div>`
@@ -536,10 +540,10 @@ function croqAberDesenha(g,Ly,a){
   const dl=at(w/2+34,17);pill("×",dl[0],dl[1],{g:"aber",i,f:"del",del:1,fg:bad,bd:bad,val:""})}
  else if(sel&&sel.g==="pts"&&c.pts[sel.i]){const x=c.pts[sel.i],o=itemPos(Ly,a,x,N),i=sel.i,col="#7a5a00";
   g.beginPath();g.arc(o.x+o.nx*(11+rk[i]*17),o.y+o.ny*(11+rk[i]*17),11,0,7);g.lineWidth=2;g.strokeStyle=col;g.stroke();
-  if(x.free){const p0=Ly.pt[0],H0=[p0[0],o.y],V0=[o.x,p0[1]];gl(H0,[o.x,o.y],col);gl(V0,[o.x,o.y],col);
-   pill(fm2(n(x.x)),(H0[0]+o.x)/2,o.y,{g:"pts",i,f:"x",val:fm2(n(x.x)),set:v=>x.x=v,fg:col,bd:col});
-   pill(fm2(n(x.y)),o.x,(V0[1]+o.y)/2,{g:"pts",i,f:"y",val:fm2(n(x.y)),set:v=>x.y=v,fg:col,bd:col});
-   pill("×",o.x+22,o.y-22,{g:"pts",i,f:"del",del:1,fg:bad,bd:bad,val:""})}
+  if(x.free){const mnx=Math.min(...Ly.pt.map(q=>q[0])),mny=Math.min(...Ly.pt.map(q=>q[1])),H0=[mnx,o.y],V0=[o.x,mny],kx="pts"+i+"x",ky="pts"+i+"y",cx_=cv._bad===kx?bad:col,cy_=cv._bad===ky?bad:col;gl(H0,[o.x,o.y],col);gl(V0,[o.x,o.y],col);
+   pill(fm2(freeL(a,x)),(H0[0]+o.x)/2,o.y-14,{g:"pts",i,f:"x",val:fm2(freeL(a,x)),set:v=>{const ok=freeSet(a,x,v,null);cv._bad=ok?null:kx;return ok},fg:cx_,bd:cx_});
+   pill(fm2(freeT(a,x)),o.x+30,(V0[1]+o.y)/2,{g:"pts",i,f:"y",val:fm2(freeT(a,x)),set:v=>{const ok=freeSet(a,x,null,v);cv._bad=ok?null:ky;return ok},fg:cy_,bd:cy_});
+   pill("×",o.x-26,o.y+26,{g:"pts",i,f:"del",del:1,fg:bad,bd:bad,val:""})}
   else{const Lg=croqWallLen(a,+x.w||0),d=n(x.d),s_=o.s,S=[o.x-o.u[0]*d*s_+o.nx*40,o.y-o.u[1]*d*s_+o.ny*40],A=[o.x+o.nx*40,o.y+o.ny*40],E=[o.x+o.u[0]*(Lg-d)*s_+o.nx*40,o.y+o.u[1]*(Lg-d)*s_+o.ny*40];gl(S,A,col);gl(A,E,col);
    pill(fm2(d),(S[0]+A[0])/2,(S[1]+A[1])/2,{g:"pts",i,f:"d",val:fm2(d),set:v=>x.d=v,fg:col,bd:col});
    pill(fm2(Lg-d),(A[0]+E[0])/2,(A[1]+E[1])/2,{g:"pts",i,f:"r",val:fm2(Lg-d),set:v=>x.d=fm2(Lg-n(v)),fg:col,bd:col});
@@ -556,7 +560,7 @@ function pdfAber(d,bx,by,Ly,a,cores){
 }
 function aberTexto(a){const c=cqx(a),rl=rotulos(c.aber,ABR),rp=rotulos(c.pts,PTS);const f=v=>n(v)?f2(n(v)):"?";
  const ab=c.aber.map((x,i)=>`${rl[i]}: parede ${(+x.w||0)+1}, a ${f(x.d)} m do início, ${f(x.l)} x ${f(x.h)}${x.t==="janela"?", peitoril "+f(x.p):""}`).join("\n");
- const pt=c.pts.map((x,i)=>(x.free?`${rp[i]} ${PTS[x.t].nome}: no ambiente (${f(x.x)} m à direita, ${f(x.y)} m acima do canto 1), cota ${x.t==="ralo"?"do piso":"do pé-direito ("+f2(altPt(a,x))+" m)"}`:`${rp[i]} ${PTS[x.t].nome}: parede ${(+x.w||0)+1}, a ${f(x.d)} m, altura ${f(x.alt)}`)).join("\n");return[ab,pt].filter(Boolean).join("\n")}
+ const pt=c.pts.map((x,i)=>(x.free?`${rp[i]} ${PTS[x.t].nome}: no ambiente (${f2(freeL(a,x))} m da parede esquerda, ${f2(freeT(a,x))} m do topo), cota ${x.t==="ralo"?"do piso":"do pé-direito ("+f2(altPt(a,x))+" m)"}`:`${rp[i]} ${PTS[x.t].nome}: parede ${(+x.w||0)+1}, a ${f(x.d)} m, altura ${f(x.alt)}`)).join("\n");return[ab,pt].filter(Boolean).join("\n")}
 // ---------- trena laser Bluetooth ----------
 const Laser={dev:null,nome:"",ok:false,ult:null,
  disp(){return !!(navigator.bluetooth&&navigator.bluetooth.requestDevice)},
@@ -801,6 +805,7 @@ document.addEventListener("click",async e=>{
 document.addEventListener("input",e=>{
  const el=e.target;if(!L)return;
  if(el.tagName==="TEXTAREA")cresce(el);
+ if(el.dataset.abfx&&aberto>=0){const [i,f]=el.dataset.abfx.split(":"),a=L.ambientes[aberto],it=cqx(a).pts[+i];const ok=it&&(f==="x"?freeSet(a,it,el.value,null):freeSet(a,it,null,el.value));el.style.outline=ok?"":"2px solid #c0392b";if(ok){salvar();croqDesenha()}return}
  if(el.dataset.abf&&aberto>=0){const [g,i,f]=el.dataset.abf.split(":");cqx(L.ambientes[aberto])[g][+i][f]=el.value;salvar();croqDesenha();return}
  if(el.dataset.cqm!=null&&aberto>=0){L.ambientes[aberto].croqui.segs[+el.dataset.cqm].m=el.value;salvar();croqAtualiza(false);return}
  if(el.dataset.h){L[el.dataset.h]=el.value;salvar();return}
