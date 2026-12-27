@@ -122,9 +122,11 @@ function croqLayout(a,Wd,Ht,pad,cap,off){
  const pt=P.map(p=>[ox+p[0]*s,oy-p[1]*s]);
  const cx=pt.reduce((t,p)=>t+p[0],0)/pt.length,cy=pt.reduce((t,p)=>t+p[1],0)/pt.length;
  const lab=[];const edges=pt.map((p,i)=>i<pt.length-1?[p,pt[i+1],i]:((c.fechado||croqCompleto(a))&&pt.length>2?[p,pt[0],-1]:null)).filter(Boolean);
- edges.forEach(([p,q,i])=>{const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;let nx=mx-cx,ny=my-cy;const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l;
+ const sa=pt.reduce((t,p,i)=>{const q=pt[(i+1)%pt.length];return t+(p[0]*q[1]-q[0]*p[1])},0);
+ edges.forEach(([p,q,i])=>{const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;const ex=q[0]-p[0],ey=q[1]-p[1],el=Math.hypot(ex,ey)||1;let nx=ey/el,ny=-ex/el;if(sa<0){nx=-nx;ny=-ny}
+  let ang=Math.atan2(ey,ex);if(ang>Math.PI/2)ang-=Math.PI;else if(ang<-Math.PI/2)ang+=Math.PI;
   let t;if(i>=0){const sg=c.segs[i];t=n(sg.m)?f2(n(sg.m)):"?"}else{const P0=P[0],Pn=P[P.length-1];t=f2(Math.hypot(Pn[0]-P0[0],Pn[1]-P0[1]))+"*"}
-  lab.push({x:mx+nx*off,y:my+ny*off,t,fecha:i<0})});
+  lab.push({x:mx+nx*off,y:my+ny*off,t,fecha:i<0,ang})});
  return{pt,s,lab,edges}
 }
 function cor(v){const e=document.createElement("i");e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c}
@@ -135,7 +137,7 @@ function croqDesenha(prev){
  const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
  const ink=cor("--ink"),mut=cor("--mut"),terra=cor("--terra"),line=cor("--line");
  g.strokeStyle=line;g.lineWidth=1;g.globalAlpha=.6;for(let x=0;x<W;x+=24){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=24){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}g.globalAlpha=1;
- const c=a.croqui||{segs:[]};const Ly=croqLayout(a,W,H,36,70,0);
+ const c=a.croqui||{segs:[]};const Ly=croqLayout(a,W,H,36,70,21);
  if(!c.segs.length&&!prev){g.fillStyle=mut;g.font="14px DM Sans,system-ui,sans-serif";g.textAlign="center";
   if(cv._start){g.fillText("Toque no próximo canto",W/2,H/2-30);g.beginPath();g.arc(cv._start[0],cv._start[1],7,0,7);g.fillStyle=terra;g.fill()}
   else{g.fillText("Toque no ponto de partida",W/2,H/2-10);g.fillText("ou arraste o dedo na 1ª parede",W/2,H/2+12)}}
@@ -146,7 +148,7 @@ function croqDesenha(prev){
  if(prev){g.beginPath();g.moveTo(e[0],e[1]);g.lineTo(e[0]+prev.dx,e[1]+prev.dy);g.strokeStyle=terra;g.lineWidth=3;g.setLineDash([4,5]);g.stroke();g.setLineDash([])}
  Ly.pt.forEach((p,i)=>{g.beginPath();g.arc(p[0],p[1],i===0?6:4,0,7);g.fillStyle=i===0?terra:ink;g.fill()});
  g.font="700 13px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
- Ly.lab.forEach((l,i)=>{if(cv._edit===i)return;const vazio=l.t==="?",w=Math.max(g.measureText(l.t).width+16,vazio?34:0);g.fillStyle=cor("--card");g.strokeStyle=vazio?terra:line;g.lineWidth=vazio?2:1;g.beginPath();g.roundRect(l.x-w/2,l.y-12,w,24,8);g.fill();g.stroke();g.fillStyle=vazio?terra:(l.fecha?mut:ink);g.fillText(l.t,l.x,l.y)});
+ Ly.lab.forEach((l,i)=>{if(cv._edit===i)return;const vazio=l.t==="?",w=Math.max(g.measureText(l.t).width+16,vazio?34:0);g.save();g.translate(l.x,l.y);g.rotate(l.ang||0);g.fillStyle=cor("--card");g.strokeStyle=vazio?terra:line;g.lineWidth=vazio?2:1;g.beginPath();g.roundRect(-w/2,-12,w,24,8);g.fill();g.stroke();g.fillStyle=vazio?terra:(l.fecha?mut:ink);g.fillText(l.t,0,0);g.restore()});
  cv._pills=[];croqAberDesenha(g,Ly,a);cv._ly=Ly;
 }
 function croqListaHtml(a){
@@ -442,7 +444,7 @@ async function gerarPdf(){
   y+=hh+pad;gdesenha(g,X+pad+(cq?cq.w+4:0),y);
   if(cq){const bx=X+pad,Ly=croqLayout(croqA,cq.w,cq.h,11,18,5.2);d.setDrawColor(...Ln);d.setLineWidth(.25);d.rect(bx,y,cq.w,cq.h);
    d.setDrawColor(...I);d.setLineWidth(.6);Ly.edges.forEach(([p,q,i])=>{if(i<0)d.setLineDash([1.4,1.4]);d.line(bx+p[0],y+p[1],bx+q[0],y+q[1]);d.setLineDash([])});
-   d.setFont("helvetica","bold");d.setFontSize(7);d.setTextColor(...T);Ly.lab.forEach(l=>d.text(pdfTxt(l.t),bx+l.x,y+l.y+.9,{align:"center"}));pdfAber(d,bx,y,Ly,croqA)}
+   d.setFont("helvetica","bold");d.setFontSize(7);d.setTextColor(...T);Ly.lab.forEach(l=>{const an=l.ang||0,sh=.9;d.text(pdfTxt(l.t),bx+l.x-Math.sin(an)*sh,y+l.y+Math.cos(an)*sh,{align:"center",angle:-an*180/Math.PI})});pdfAber(d,bx,y,Ly,croqA)}
   y+=bodyH+pad-1;
   for(let i=0;i<imgs.length;i+=per){if(y+ph+pad>BOT){caixa(y0,y);nova();y0=y;y+=pad}
    for(let k=0;k<per&&i+k<imgs.length;k++){const m=imgs[i+k],s=Math.min(pw/m.w,ph/m.h),iw2=m.w*s,ih=m.h*s;try{d.addImage(m.src,"JPEG",X+pad+k*(pw+gp)+(pw-iw2)/2,y+(ph-ih)/2,iw2,ih,undefined,"FAST")}catch(e){}}
