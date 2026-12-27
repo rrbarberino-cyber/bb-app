@@ -95,9 +95,6 @@ const CAMPOS=[
  {k:"pisoAcao",lb:"O piso vai",t:"sel",op:["Ficar","Ser trocado","A definir"]},
  {k:"teto",lb:"Teto",t:"sel",op:["Laje","Gesso","PVC","Madeira","Outro"]},
  {k:"parede",lb:"Paredes",t:"sel",mais:1,op:["Pintura em bom estado","Pintura a refazer","Revestimento cerâmico","Textura","Papel de parede","Painel de madeira","Outro"]},
- {sec:"Instalações"},{k:"tomadas",lb:"Tomadas",t:"num"},{k:"interr",lb:"Interruptores",t:"num"},{k:"luz",lb:"Pontos de luz",t:"num"},
- {k:"hidr",lb:"Hidráulica no ambiente",t:"multi",op:["Água fria","Água quente","Esgoto","Ralo","Gás"]},
- {k:"ar",lb:"Ar-condicionado",t:"sel",op:["Não tem","Split instalado","Só infraestrutura"]},
  {sec:"Uso"},{k:"fica",lb:"O que fica (móveis, eletros, objetos)",t:"area"},{k:"obs",lb:"Observações",t:"area"}];
 
 let mcp=null,clientes=null,cliBusy="",db=null,assets=null,downloads=null,lista=[],L=null,aberto=-1,saveT=null,lastEdit=0,unsub=null,upAlvo=null,status="";
@@ -281,7 +278,7 @@ function medidas(a){
  const pd=campo(CAMPOS.find(x=>x.k==="pd"),a,"a");
  if(a.formato!=="Irregular"&&a.formato!=="Desenhar")return fmt+`<div class="g3">${["larg","comp"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}${pd}</div>${area(a)?`<p class="mut" style="margin:6px 0 0">Área: <b>${area(a)}</b></p>`:""}`;
  if(a.formato==="Desenhar"){a.croqui=a.croqui||{segs:[]};
-  return fmt+`<p class="mut" style="margin:8px 0 0">Prancheta: toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir. Toque em uma porta, janela ou ponto para ver as cotas e alterar na própria tela.</p><div id="laser" style="margin-top:8px">${Laser.html()}</div><label class="f" style="margin-top:10px">Colocar no desenho (toque no botão e depois na parede; ralo e luz, dentro do ambiente)</label><div class="chips add" style="margin-top:4px">${Object.keys(ABR).map(k=>`<button type="button" data-cqtool="aber:${k}">${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).map(k=>`<button type="button" data-cqtool="pts:${k}">${PTS[k].nome}</button>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button><button class="btn ghost sm" data-cq="modo">${modoPar?"Concluir edição":"Editar paredes"}</button><button class="btn ghost sm" data-cq="reabrir">Continuar desenhando</button></div></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
+  return fmt+`<p class="mut" style="margin:8px 0 0">Prancheta: toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir. Toque em uma porta, janela ou ponto para ver as cotas e alterar na própria tela.</p><div id="laser" style="margin-top:8px">${Laser.html()}</div><label class="f" style="margin-top:10px">Colocar no desenho (toque no botão e depois na parede; ralo e luz, dentro do ambiente)</label><div class="chips add" style="margin-top:4px">${Object.keys(ABR).map(k=>`<button type="button" data-cqtool="aber:${k}">${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).filter(k=>k!=="aguaq").map(k=>`<button type="button" data-cqtool="pts:${k}">${PTS[k].nome}</button>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button><button class="btn ghost sm" data-cq="modo">${modoPar?"Concluir edição":"Editar paredes"}</button><button class="btn ghost sm" data-cq="reabrir">Continuar desenhando</button></div></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
  const partes=a.partes&&a.partes.length?a.partes:[{l:"",c:""}];a.partes=partes;
  return fmt+`<p class="mut" style="margin:8px 0 0">Divida o ambiente em retângulos (um L vira 2 partes) e meça cada um. Tire também uma foto do croqui com a medida de cada parede.</p>
  ${partes.map((p,j)=>`<div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px"><label class="f">Parte ${j+1}: largura<input data-parte="${j}:l" inputmode="decimal" value="${esc(p.l)}"></label><label class="f">comprimento<input data-parte="${j}:c" inputmode="decimal" value="${esc(p.c)}"></label>${partes.length>1?`<button class="btn ghost sm" data-delparte="${j}" title="Remover parte" style="min-height:46px">×</button>`:"<span></span>"}</div>`).join("")}
@@ -492,7 +489,7 @@ async function gerarPdf(){
 }
 
 // ---------- v2: portas, janelas, pontos, trena, DXF e 3D ----------
-const PTS={tomada:{l:"T",nome:"Tomada",alt:.3,cor:"#e0a800"},interruptor:{l:"I",nome:"Interruptor",alt:1.1,cor:"#e0a800"},luz:{l:"L",nome:"Ponto de luz",alt:2.6,cor:"#f2c230"},agua:{l:"A",nome:"Água",alt:.6,cor:"#2b7bbf"},esgoto:{l:"E",nome:"Esgoto",alt:0,cor:"#7a5230"},ralo:{l:"R",nome:"Ralo",alt:0,cor:"#777"}};
+const PTS={tomada:{l:"T",nome:"Tomada",alt:.3,cor:"#e0a800"},interruptor:{l:"I",nome:"Interruptor",alt:1.1,cor:"#e0a800"},luz:{l:"L",nome:"Ponto de luz",alt:2.6,cor:"#f2c230"},agua:{l:"A",nome:"Água fria",alt:.6,cor:"#2b7bbf"},aguaq:{l:"Q",nome:"Água quente",alt:.6,cor:"#d9532b"},ar:{l:"C",nome:"Ar-condicionado",alt:2.2,cor:"#2a9d8f"},esgoto:{l:"E",nome:"Esgoto",alt:0,cor:"#7a5230"},ralo:{l:"R",nome:"Ralo",alt:0,cor:"#777"}};
 const ABR={porta:{l:"P",nome:"Porta",l_:.8,h:2.1,p:0},janela:{l:"J",nome:"Janela",l_:1.2,h:1.2,p:1.1}};
 const FREE={ralo:1,luz:1};
 function freeBB(a){const P=croqPts(a);return{x0:Math.min(...P.map(p=>p[0])),y1:Math.max(...P.map(p=>p[1])),P}}
@@ -519,7 +516,7 @@ function aberHtml(a){
   <div class="g4"><label class="f">Da parede esquerda (m)<input data-abfx="${i}:x" inputmode="decimal" value="${fm2(freeL(a,x))}"></label><label class="f">Do topo (m)<input data-abfx="${i}:y" inputmode="decimal" value="${fm2(freeT(a,x))}"></label></div></div>`:`<div class="abrow"><div class="abh"><b>${rp[i]}</b><span>${PTS[x.t].nome}</span><select data-abw="pts:${i}">${paredesOpts(a,x.w)}</select><button class="btn ghost sm" data-abdel="pts:${i}" aria-label="Remover">×</button></div>
   <div class="g4"><label class="f">Do início (m)<input data-abf="pts:${i}:d" inputmode="decimal" value="${esc(x.d)}"></label><label class="f">Altura (m)<input data-abf="pts:${i}:alt" inputmode="decimal" value="${esc(x.alt)}"></label></div></div>`).join("");
  return `<div class="sec">Portas, janelas e pontos</div><p class="mut" style="margin:4px 0 0">Meça a partir do início de cada parede (o ponto da parede de número menor). Eles aparecem no croqui, no DXF e no modelo 3D.</p>${ab}${pt}
- <div class="chips add" style="margin-top:10px">${Object.keys(ABR).map(k=>`<button data-abadd="aber:${k}">+ ${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).map(k=>`<button data-abadd="pts:${k}">+ ${PTS[k].nome}</button>`).join("")}</div>`
+ <div class="chips add" style="margin-top:10px">${Object.keys(ABR).map(k=>`<button data-abadd="aber:${k}">+ ${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).filter(k=>k!=="aguaq").map(k=>`<button data-abadd="pts:${k}">+ ${PTS[k].nome}</button>`).join("")}</div>`
 }
 // posição de um item numa parede (coordenadas do modelo, em metros)
 function paredeVet(P,k){const m=P.length,A=P[k%m],B=P[(k+1)%m];const L=Math.hypot(B[0]-A[0],B[1]-A[1])||1e-9;return{A,B,L,u:[(B[0]-A[0])/L,(B[1]-A[1])/L]}}
@@ -571,7 +568,8 @@ function croqAberDesenha(g,Ly,a){
    pill(fm2(d),(S[0]+A[0])/2,(S[1]+A[1])/2,{g:"pts",i,f:"d",val:fm2(d),set:v=>x.d=v,fg:col,bd:col});
    pill(fm2(Lg-d),(A[0]+E[0])/2,(A[1]+E[1])/2,{g:"pts",i,f:"r",val:fm2(Lg-d),set:v=>x.d=fm2(Lg-n(v)),fg:col,bd:col});
    pill("alt "+fm2(n(x.alt)),o.x-o.nx*22,o.y-o.ny*22,{g:"pts",i,f:"alt",val:fm2(n(x.alt)),set:v=>x.alt=v});
-   pill("×",o.x-o.nx*22+o.u[0]*44,o.y-o.ny*22+o.u[1]*44,{g:"pts",i,f:"del",del:1,fg:bad,bd:bad,val:""})}}
+   pill("×",o.x-o.nx*22+o.u[0]*58,o.y-o.ny*22+o.u[1]*58,{g:"pts",i,f:"del",del:1,fg:bad,bd:bad,val:""});
+   if(x.t==="agua"||x.t==="aguaq")pill(x.t==="aguaq"?"água quente":"água fria",o.x-o.nx*22-o.u[0]*64,o.y-o.ny*22-o.u[1]*64,{g:"pts",i,f:"tipo",act:()=>{x.t=x.t==="aguaq"?"agua":"aguaq";salvar();croqAtualiza(true)},fg:PTS[x.t].cor,bd:PTS[x.t].cor,val:""})}}
  g.restore()
 }
 function pdfAber(d,bx,by,Ly,a,cores){
@@ -652,7 +650,7 @@ function ear(P){const idx=P.map((_,i)=>i),tri=[],ccw=areaAssin(P)>=0;let g=0;
   if(!cortou)break}
  if(idx.length===3)tri.push([idx[0],idx[1],idx[2]]);return tri}
 function gerarDae(){
- const geos=[],mats={parede:[.93,.91,.87,1],piso:[.78,.70,.58,1],vidro:[.55,.75,.9,.35],tomada:[.88,.66,0,1],agua:[.17,.48,.75,1],esgoto:[.48,.32,.19,1],luz:[.95,.76,.19,1],ralo:[.47,.47,.47,1]};
+ const geos=[],mats={parede:[.93,.91,.87,1],piso:[.78,.70,.58,1],vidro:[.55,.75,.9,.35],tomada:[.88,.66,0,1],agua:[.17,.48,.75,1],aguaq:[.85,.33,.17,1],ar:[.16,.62,.56,1],esgoto:[.48,.32,.19,1],luz:[.95,.76,.19,1],ralo:[.47,.47,.47,1]};
  const pulados=L.ambientes.filter(a=>!geom(a)).map(a=>a.nome),SS=salas(),esp=n(L.esp)||.15;
  for(const z of SS){const a=z.a,G=z.G,P=z.W,N=P.length,H=G.pd,TW=P.map((_,k)=>vizinha(SS,z,k,esp)?esp/2:esp),O=ofertaPoligono(P,TW);
   const V=[],tris={};const add=(mat,v)=>{const b=V.length/3;for(const p of v)V.push(p[0],p[1],p[2]);(tris[mat]=tris[mat]||[]).push(...[0,1,2].map(i=>b+i))};
