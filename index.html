@@ -147,7 +147,7 @@ function croqDesenha(prev){
  Ly.pt.forEach((p,i)=>{g.beginPath();g.arc(p[0],p[1],i===0?6:4,0,7);g.fillStyle=i===0?terra:ink;g.fill()});
  g.font="700 13px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
  Ly.lab.forEach((l,i)=>{if(cv._edit===i)return;const vazio=l.t==="?",w=Math.max(g.measureText(l.t).width+16,vazio?34:0);g.fillStyle=cor("--card");g.strokeStyle=vazio?terra:line;g.lineWidth=vazio?2:1;g.beginPath();g.roundRect(l.x-w/2,l.y-12,w,24,8);g.fill();g.stroke();g.fillStyle=vazio?terra:(l.fecha?mut:ink);g.fillText(l.t,l.x,l.y)});
- croqAberDesenha(g,Ly,a);cv._ly=Ly;
+ cv._pills=[];croqAberDesenha(g,Ly,a);cv._ly=Ly;
 }
 function croqListaHtml(a){
  const c=a.croqui||{segs:[]};const extra=aberHtml(a);
@@ -175,6 +175,14 @@ function croqEdita(i){const cv=$("cq");if(!cv||!cv._ly||aberto<0)return;const a=
  el.addEventListener("input",()=>{sg.m=el.value;salvar();croqAtualiza(true)});
  el.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();el.blur()}});
  el.addEventListener("blur",()=>{setTimeout(()=>{el.remove();if(cv._edit===i){cv._edit=-1;croqDesenha()}},80)});
+ el.focus();if(el.select)el.select()}
+function croqCampoEdita(p){const cv=$("cq");if(!cv)return;document.querySelectorAll(".cqo").forEach(e=>e.remove());cv._editKey=p.key;croqDesenha();
+ const el=document.createElement("input");el.className="cqo";el.setAttribute("inputmode","decimal");el.placeholder="m";el.value=p.val;
+ el.style.left=Math.min(Math.max(p.x-44,4),cv.clientWidth-92)+"px";el.style.top=Math.min(Math.max(p.y-19,4),cv.clientHeight-42)+"px";
+ cv.parentNode.appendChild(el);
+ el.addEventListener("input",()=>{p.set(el.value);salvar();croqAtualiza(true)});
+ el.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();el.blur()}});
+ el.addEventListener("blur",()=>{setTimeout(()=>{el.remove();if(cv._editKey===p.key){cv._editKey=null;croqDesenha()}},80)});
  el.focus();if(el.select)el.select()}
 function croqAddSeg(dx,dy){
  const cv=$("cq"),a=L.ambientes[aberto];a.croqui=a.croqui||{segs:[]};const len=Math.hypot(dx,dy);
@@ -217,13 +225,13 @@ function croqColoca(px,py){
  const cv=$("cq"),a=L.ambientes[aberto],c=cqx(a),Ly=cv._ly;if(!Ly)return;let best=null;
  {const [g0,k0]=cv._tool.split(":");if(g0==="pts"&&FREE[k0]){if(!croqCompleto(a)){setStatus("Feche o ambiente e preencha as medidas antes de colocar ralo ou luz.");croqDesenha();return}
   if(!dentro([px,py],Ly.pt)){setStatus("Toque dentro do ambiente.");croqDesenha();return}
-  c.pts.push({t:k0,free:true,x:fm2((px-Ly.pt[0][0])/Ly.s),y:fm2(-(py-Ly.pt[0][1])/Ly.s)});croqPopup("pts",c.pts.length-1,true);return}}
+  c.pts.push({t:k0,free:true,x:fm2((px-Ly.pt[0][0])/Ly.s),y:fm2(-(py-Ly.pt[0][1])/Ly.s)});cv._sel={g:"pts",i:c.pts.length-1};salvar();croqAtualiza(true);return}}
  Ly.edges.forEach(([p,q,i])=>{const r=distSeg(px,py,p,q);if(r.d<28&&(!best||r.d<best.d))best={d:r.d,t:r.t,k:i>=0?i:c.segs.length}});
  if(!best){croqDesenha();return}
  const Lg=croqWallLen(a,best.k);if(!Lg){croqDesenha();return}
  const [g,k]=cv._tool.split(":"),fm=v=>String(Math.round(v*100)/100).replace(".",",");
- if(g==="aber"){const l=ABR[k].l_;c.aber.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Math.max(Lg-l,0),best.t*Lg-l/2))),l:fm(l),h:fm(ABR[k].h),p:fm(ABR[k].p)});croqPopup("aber",c.aber.length-1,true)}
- else{c.pts.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Lg,best.t*Lg))),alt:fm(PTS[k].alt)});croqPopup("pts",c.pts.length-1,true)}}
+ if(g==="aber"){const l=ABR[k].l_;c.aber.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Math.max(Lg-l,0),best.t*Lg-l/2))),l:fm(l),h:fm(ABR[k].h),p:fm(ABR[k].p)});cv._sel={g:"aber",i:c.aber.length-1};salvar();croqAtualiza(true)}
+ else{c.pts.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Lg,best.t*Lg))),alt:fm(PTS[k].alt)});cv._sel={g:"pts",i:c.pts.length-1};salvar();croqAtualiza(true)}}
 function croqAchaItem(px,py,raio){
  const cv=$("cq"),Ly=cv._ly,a=L.ambientes[aberto],c=cqx(a);if(!Ly)return null;let best=null;const N=Ly.pt.length,rk=stackRank(c);
  c.aber.forEach((it,i)=>{const o=itemPos(Ly,a,it,N),w=Math.max(n(it.l)*o.s,6),x=o.x+o.u[0]*w/2,y=o.y+o.u[1]*w/2,d=Math.hypot(px-x,py-y);if(d<raio&&(!best||d<best.d))best={g:"aber",i,d}});
@@ -232,7 +240,9 @@ function croqAchaItem(px,py,raio){
 function croqToque(e){
  const cv=$("cq"),a=L.ambientes[aberto];a.croqui=a.croqui||{segs:[]};const c=a.croqui,Ly=cv._ly;
  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
- const ex=croqAchaItem(px,py,cv._tool?14:20);if(ex){croqPopup(ex.g,ex.i,false);return}
+ for(const p of (cv._pills||[]).slice().reverse()){if(Math.abs(px-p.x)<=p.w/2+3&&Math.abs(py-p.y)<=p.h/2+5){if(p.del){const cc=cqx(a);cc[p.g].splice(p.i,1);cv._sel=null;salvar();croqAtualiza(true)}else croqCampoEdita(p);return}}
+ const ex=croqAchaItem(px,py,cv._tool?14:20);if(ex){cv._sel={g:ex.g,i:ex.i};croqDesenha();return}
+ if(cv._sel&&!cv._tool){cv._sel=null;croqDesenha();return}
  if(cv._tool){croqColoca(px,py);return}
  let bi=-1,bd=28;if(Ly)Ly.lab.forEach((l,i)=>{const dd=Math.hypot(l.x-px,l.y-py);if(dd<bd&&!l.fecha){bd=dd;bi=i}});
  if(bi>=0){croqEdita(bi);return}
@@ -255,7 +265,7 @@ function medidas(a){
  const pd=campo(CAMPOS.find(x=>x.k==="pd"),a,"a");
  if(a.formato!=="Irregular"&&a.formato!=="Desenhar")return fmt+`<div class="g3">${["larg","comp"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}${pd}</div>${area(a)?`<p class="mut" style="margin:6px 0 0">Área: <b>${area(a)}</b></p>`:""}`;
  if(a.formato==="Desenhar"){a.croqui=a.croqui||{segs:[]};
-  return fmt+`<p class="mut" style="margin:8px 0 0">Prancheta: toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir.</p><div id="laser" style="margin-top:8px">${Laser.html()}</div><label class="f" style="margin-top:10px">Colocar no desenho (toque no botão e depois na parede; ralo e luz, dentro do ambiente)</label><div class="chips add" style="margin-top:4px">${Object.keys(ABR).map(k=>`<button type="button" data-cqtool="aber:${k}">${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).map(k=>`<button type="button" data-cqtool="pts:${k}">${PTS[k].nome}</button>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
+  return fmt+`<p class="mut" style="margin:8px 0 0">Prancheta: toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir. Toque em uma porta, janela ou ponto para ver as cotas e alterar na própria tela.</p><div id="laser" style="margin-top:8px">${Laser.html()}</div><label class="f" style="margin-top:10px">Colocar no desenho (toque no botão e depois na parede; ralo e luz, dentro do ambiente)</label><div class="chips add" style="margin-top:4px">${Object.keys(ABR).map(k=>`<button type="button" data-cqtool="aber:${k}">${ABR[k].nome}</button>`).join("")}${Object.keys(PTS).map(k=>`<button type="button" data-cqtool="pts:${k}">${PTS[k].nome}</button>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
  const partes=a.partes&&a.partes.length?a.partes:[{l:"",c:""}];a.partes=partes;
  return fmt+`<p class="mut" style="margin:8px 0 0">Divida o ambiente em retângulos (um L vira 2 partes) e meça cada um. Tire também uma foto do croqui com a medida de cada parede.</p>
  ${partes.map((p,j)=>`<div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px"><label class="f">Parte ${j+1}: largura<input data-parte="${j}:l" inputmode="decimal" value="${esc(p.l)}"></label><label class="f">comprimento<input data-parte="${j}:c" inputmode="decimal" value="${esc(p.c)}"></label>${partes.length>1?`<button class="btn ghost sm" data-delparte="${j}" title="Remover parte" style="min-height:46px">×</button>`:"<span></span>"}</div>`).join("")}
@@ -508,6 +518,30 @@ function croqAberDesenha(g,Ly,a){
  c.aber.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),w=Math.max(n(x.l)*o.s,6);g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x+o.u[0]*w,o.y+o.u[1]*w);g.lineWidth=7;g.strokeStyle=x.t==="porta"?"#a4482f":"#3a7ca5";g.stroke();
   g.fillStyle=g.strokeStyle;g.fillText(rl[i],o.x+o.u[0]*w/2+o.nx*-13,o.y+o.u[1]*w/2-o.ny*0+o.ny*-13)});
  const rk=stackRank(c);c.pts.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),of=11+rk[i]*17,cx=o.x+o.nx*of,cy=o.y+o.ny*of;g.beginPath();g.arc(cx,cy,7,0,7);g.fillStyle=PTS[x.t].cor;g.fill();g.fillStyle="#222";g.fillText(rp[i].slice(0,1),cx,cy+.5)});
+ const cv=$("cq"),sel=cv&&cv._sel,card=cor("--card"),ink=cor("--ink"),line=cor("--line"),bad=cor("--bad")||"#c0392b";
+ const pill=(t,x,y,o)=>{const key=o.g+o.i+o.f;if(cv._editKey===key)return;g.font="700 11px DM Sans,system-ui,sans-serif";const w=Math.max(g.measureText(t).width+12,32);g.fillStyle=card;g.strokeStyle=o.bd||line;g.lineWidth=1.5;g.beginPath();g.roundRect(x-w/2,y-11,w,22,7);g.fill();g.stroke();g.fillStyle=o.fg||ink;g.fillText(t,x,y+.5);cv._pills.push(Object.assign({x,y,w,h:22,key,val:o.val,t},o))};
+ const gl=(p,q,col)=>{g.save();g.lineWidth=1.5;g.strokeStyle=col;g.setLineDash([3,3]);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();g.restore()};
+ if(sel&&sel.g==="aber"&&c.aber[sel.i]){const x=c.aber[sel.i],o=itemPos(Ly,a,x,N),s_=o.s,w=n(x.l)*s_,Lg=croqWallLen(a,+x.w||0),d=n(x.d),col=x.t==="porta"?"#a4482f":"#3a7ca5",i=sel.i;
+  const at=(t,of)=>[o.x+o.u[0]*t+o.nx*of,o.y+o.u[1]*t+o.ny*of],r=Lg-d-n(x.l);
+  g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x+o.u[0]*w,o.y+o.u[1]*w);g.lineWidth=12;g.globalAlpha=.25;g.strokeStyle=col;g.stroke();g.globalAlpha=1;
+  const S=at(-d*s_,46),A=at(0,46),B=at(w,46),E=at((Lg-d)*s_,46);gl(S,A,col);gl(B,E,col);
+  pill(fm2(d),(S[0]+A[0])/2,(S[1]+A[1])/2,{g:"aber",i,f:"d",val:fm2(d),set:v=>x.d=v,fg:col,bd:col});
+  pill(fm2(Math.max(r,-99)),(B[0]+E[0])/2,(B[1]+E[1])/2,{g:"aber",i,f:"r",val:fm2(r),set:v=>x.d=fm2(Lg-n(x.l)-n(v)),fg:r<-.005?bad:col,bd:r<-.005?bad:col});
+  const m=at(w/2,17);pill(fm2(n(x.l)),m[0],m[1],{g:"aber",i,f:"l",val:fm2(n(x.l)),set:v=>x.l=v,fg:col,bd:col});
+  const jn=x.t==="janela",h=at(w/2-(jn?38:0),74);pill("alt "+fm2(n(x.h)),h[0],h[1],{g:"aber",i,f:"h",val:fm2(n(x.h)),set:v=>x.h=v});
+  if(x.t==="janela"){const p=at(w/2+38,74);pill("peit "+fm2(n(x.p)),p[0],p[1],{g:"aber",i,f:"p",val:fm2(n(x.p)),set:v=>x.p=v})}
+  const dl=at(w/2+34,17);pill("×",dl[0],dl[1],{g:"aber",i,f:"del",del:1,fg:bad,bd:bad,val:""})}
+ else if(sel&&sel.g==="pts"&&c.pts[sel.i]){const x=c.pts[sel.i],o=itemPos(Ly,a,x,N),i=sel.i,col="#7a5a00";
+  g.beginPath();g.arc(o.x+o.nx*(11+rk[i]*17),o.y+o.ny*(11+rk[i]*17),11,0,7);g.lineWidth=2;g.strokeStyle=col;g.stroke();
+  if(x.free){const p0=Ly.pt[0],H0=[p0[0],o.y],V0=[o.x,p0[1]];gl(H0,[o.x,o.y],col);gl(V0,[o.x,o.y],col);
+   pill(fm2(n(x.x)),(H0[0]+o.x)/2,o.y,{g:"pts",i,f:"x",val:fm2(n(x.x)),set:v=>x.x=v,fg:col,bd:col});
+   pill(fm2(n(x.y)),o.x,(V0[1]+o.y)/2,{g:"pts",i,f:"y",val:fm2(n(x.y)),set:v=>x.y=v,fg:col,bd:col});
+   pill("×",o.x+22,o.y-22,{g:"pts",i,f:"del",del:1,fg:bad,bd:bad,val:""})}
+  else{const Lg=croqWallLen(a,+x.w||0),d=n(x.d),s_=o.s,S=[o.x-o.u[0]*d*s_+o.nx*40,o.y-o.u[1]*d*s_+o.ny*40],A=[o.x+o.nx*40,o.y+o.ny*40],E=[o.x+o.u[0]*(Lg-d)*s_+o.nx*40,o.y+o.u[1]*(Lg-d)*s_+o.ny*40];gl(S,A,col);gl(A,E,col);
+   pill(fm2(d),(S[0]+A[0])/2,(S[1]+A[1])/2,{g:"pts",i,f:"d",val:fm2(d),set:v=>x.d=v,fg:col,bd:col});
+   pill(fm2(Lg-d),(A[0]+E[0])/2,(A[1]+E[1])/2,{g:"pts",i,f:"r",val:fm2(Lg-d),set:v=>x.d=fm2(Lg-n(v)),fg:col,bd:col});
+   pill("alt "+fm2(n(x.alt)),o.x-o.nx*22,o.y-o.ny*22,{g:"pts",i,f:"alt",val:fm2(n(x.alt)),set:v=>x.alt=v});
+   pill("×",o.x-o.nx*22+o.u[0]*44,o.y-o.ny*22+o.u[1]*44,{g:"pts",i,f:"del",del:1,fg:bad,bd:bad,val:""})}}
  g.restore()
 }
 function pdfAber(d,bx,by,Ly,a,cores){
