@@ -22,14 +22,14 @@ input:focus,textarea:focus{outline:2px solid var(--terra);outline-offset:1px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button,.add button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
-.hq{margin-left:auto;width:36px;height:36px;border-radius:50%!important;padding:0!important;min-height:36px!important;font-weight:700;display:grid;place-items:center}
+.hq{background:var(--bg);color:var(--ink);border:1px solid var(--line);cursor:pointer;margin-left:auto;width:36px;height:36px;border-radius:50%!important;padding:0!important;min-height:36px!important;font-weight:700;display:grid;place-items:center}
 .ajuda{margin:8px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .ajuda p{margin:0 0 8px}.ajuda p:last-child{margin:0}
-.tg{display:grid;gap:10px;margin-top:8px}.tg h6{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut,#8a7f74);font-weight:600}
-.tgrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
-.tgrow button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:6px 8px;font:inherit;font-size:13px;min-height:40px;cursor:pointer;display:flex;align-items:center;gap:7px;min-width:0}
-.tgrow button i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
-.tgrow button.on{background:var(--terra);border-color:var(--terra);color:var(--bg)}
+.tg{display:grid;gap:12px;margin-top:10px}.tg h6{margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut,#8a7f74);font-weight:600;display:flex;align-items:center;gap:8px}.tg h6::after{content:"";flex:1;height:1px;background:var(--line)}
+.tgrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tgrow button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 2px 6px;font:inherit;font-size:11.5px;line-height:1.15;min-height:62px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;text-align:center}
+.tgrow button svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tgrow button.on{background:var(--c);border-color:var(--c);color:#fff}.tgrow button.on svg{stroke:#fff}
 .chips button.on{background:var(--terra);border-color:var(--terra);color:var(--bg)}
 .btn{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;min-height:46px;background:var(--terra);color:var(--bg)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
@@ -287,10 +287,12 @@ function medidas(a){
  const pd=campo(CAMPOS.find(x=>x.k==="pd"),a,"a");
  if(a.formato!=="Irregular"&&a.formato!=="Desenhar")return fmt+`<div class="g3">${["larg","comp"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}${pd}</div>${area(a)?`<p class="mut" style="margin:6px 0 0">Área: <b>${area(a)}</b></p>`:""}`;
  if(a.formato==="Desenhar"){a.croqui=a.croqui||{segs:[]};
-  const ABRS=Object.keys(ABR).map(k=>[`aber:${k}`,ABR[k].nome,k==="porta"?"#a4482f":"#3a7ca5"]);
-  const tb=(arr)=>arr.map(([t,nm,c])=>`<button type="button" data-cqtool="${t}"><i style="--c:${c}"></i>${nm}</button>`).join("");
-  const P=(k,nm)=>[`pts:${k}`,nm||PTS[k].nome,PTS[k].cor];
-  const grupos=[["Aberturas",ABRS],["Elétrica",[P("tomada"),P("interruptor"),P("luz","Ponto de luz"),P("ar","Ar-cond.")]],["Hidráulica e gás",[P("agua"),P("esgoto"),P("ralo"),P("gas")]]];
+  const IC={porta:'<path d="M6 21V4h9l3 17M3 21h18"/><path d="M12.5 13h.01"/>',janela:'<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 3v18M5 12h14"/>',tomada:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9.5v2M15 9.5v2M10 16h4"/>',interruptor:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><rect x="10" y="7" width="4" height="6" rx="1"/>',luz:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.4V16h8v-2.6A6 6 0 0 0 12 3z"/>',ar:'<rect x="3" y="5" width="18" height="7" rx="2"/><path d="M7 16c0 2 2 2 2 4M12 16c0 2 2 2 2 4M17 16c0 2 2 2 2 4"/>',agua:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',esgoto:'<path d="M12 3v12M7 11l5 5 5-5M5 21h14"/>',ralo:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M7 12h10"/>',gas:'<path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/>'};
+  const CORAB={porta:"#a4482f",janela:"#2aa3b8"};
+  const ABRS=Object.keys(ABR).map(k=>[`aber:${k}`,ABR[k].nome,CORAB[k]||"#888",k]);
+  const tb=(arr)=>arr.map(([t,nm,c,ic])=>`<button type="button" data-cqtool="${t}" style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[ic]||""}</svg>${nm}</button>`).join("");
+  const P=(k,nm)=>[`pts:${k}`,nm||PTS[k].nome,PTS[k].cor,k];
+  const grupos=[["Aberturas",ABRS],["Elétrica",[P("tomada"),P("interruptor","Interrup."),P("luz","Luz"),P("ar","Ar-cond.")]],["Hidráulica e gás",[P("agua"),P("esgoto"),P("ralo"),P("gas")]]];
   return fmt+`<div class="ajuda mut" id="ajudaDes" ${ajudaDes?"":"hidden"}><p><b>Prancheta.</b> Toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir.</p><p><b>Itens.</b> Na porta, ⇄ troca o lado da dobradiça e ⇅ troca o sentido de abertura (dentro ou fora). Toque no botão e depois na parede. Ralo e luz vão em qualquer ponto dentro do ambiente. Toque em uma porta, janela ou ponto para ver as cotas e alterar na própria tela. O ar-condicionado é medido pelo eixo da unidade.</p><p><b>Trena laser.</b> Funciona na versão instalada no Chrome (Android, Windows) ou no Bluefy (iPad).</p></div><div id="laser" style="margin-top:8px">${Laser.html()}</div><div class="tg">${grupos.map(([h,l])=>`<div><h6>${h}</h6><div class="tgrow">${tb(l)}</div></div>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button><button class="btn ghost sm" data-cq="modo">${modoPar?"Concluir edição":"Editar paredes"}</button><button class="btn ghost sm" data-cq="reabrir">Continuar desenhando</button></div></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
  const partes=a.partes&&a.partes.length?a.partes:[{l:"",c:""}];a.partes=partes;
  return fmt+`<p class="mut" style="margin:8px 0 0">Divida o ambiente em retângulos (um L vira 2 partes) e meça cada um. Tire também uma foto do croqui com a medida de cada parede.</p>
@@ -503,7 +505,7 @@ async function gerarPdf(){
 }
 
 // ---------- v2: portas, janelas, pontos, trena, DXF e 3D ----------
-const PTS={tomada:{l:"T",nome:"Tomada",alt:.3,cor:"#e0a800"},interruptor:{l:"I",nome:"Interruptor",alt:1.1,cor:"#e0a800"},luz:{l:"L",nome:"Ponto de luz",alt:2.6,cor:"#f2c230"},agua:{l:"A",nome:"Água fria",alt:.6,cor:"#2b7bbf"},aguaq:{l:"Q",nome:"Água quente",alt:.6,cor:"#d9532b"},gas:{l:"G",nome:"Gás",alt:.5,cor:"#8f8f1f"},ar:{l:"C",nome:"Ar-condicionado (eixo)",alt:2.2,cor:"#2a9d8f"},esgoto:{l:"E",nome:"Esgoto",alt:0,cor:"#7a5230"},ralo:{l:"R",nome:"Ralo",alt:0,cor:"#777"}};
+const PTS={tomada:{l:"T",nome:"Tomada",alt:.3,cor:"#e6b422"},interruptor:{l:"I",nome:"Interruptor",alt:1.1,cor:"#a56cd8"},luz:{l:"L",nome:"Ponto de luz",alt:2.6,cor:"#ec6a9a"},agua:{l:"A",nome:"Água fria",alt:.6,cor:"#2f6fe4"},aguaq:{l:"Q",nome:"Água quente",alt:.6,cor:"#d9532b"},gas:{l:"G",nome:"Gás",alt:.5,cor:"#a8b82a"},ar:{l:"C",nome:"Ar-condicionado (eixo)",alt:2.2,cor:"#43a047"},esgoto:{l:"E",nome:"Esgoto",alt:0,cor:"#8d6e63"},ralo:{l:"R",nome:"Ralo",alt:0,cor:"#8e9aa6"}};
 const ABR={porta:{l:"P",nome:"Porta",l_:.8,h:2.1,p:0},janela:{l:"J",nome:"Janela",l_:1.2,h:1.2,p:1.1}};
 const FREE={ralo:1,luz:1};
 function freeBB(a){const P=croqPts(a);return{x0:Math.min(...P.map(p=>p[0])),y1:Math.max(...P.map(p=>p[1])),P}}
@@ -552,14 +554,14 @@ function swingPts(x,o,w){const st=x.hing!=="fim",H=st?[o.x,o.y]:[o.x+o.u[0]*w,o.
 function croqAberDesenha(g,Ly,a){
  const c=cqx(a);if(!croqCompleto(a)||(!c.aber.length&&!c.pts.length))return;const N=Ly.pt.length;
  const rl=rotulos(c.aber,ABR),rp=rotulos(c.pts,PTS);g.save();g.lineCap="butt";g.font="700 11px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
- c.aber.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),w=Math.max(n(x.l)*o.s,6);g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x+o.u[0]*w,o.y+o.u[1]*w);g.lineWidth=7;g.strokeStyle=x.t==="porta"?"#a4482f":"#3a7ca5";g.stroke();
+ c.aber.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),w=Math.max(n(x.l)*o.s,6);g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x+o.u[0]*w,o.y+o.u[1]*w);g.lineWidth=7;g.strokeStyle=x.t==="porta"?"#a4482f":"#2aa3b8";g.stroke();
   if(x.t==="porta"){const sw=swingPts(x,o,w);g.beginPath();g.moveTo(sw.H[0],sw.H[1]);g.lineTo(sw.leaf[0],sw.leaf[1]);sw.arc.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.lineWidth=1.6;g.stroke()}
   g.fillStyle=g.strokeStyle;g.fillText(rl[i],o.x+o.u[0]*w/2+o.nx*-13,o.y+o.u[1]*w/2-o.ny*0+o.ny*-13)});
  const rk=stackRank(c);c.pts.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),of=11+rk[i]*17,cx=o.x+o.nx*of,cy=o.y+o.ny*of;if(x.t==="ar"&&!x.free){const hw=.45*(o.s||40);g.beginPath();g.moveTo(cx-o.u[0]*hw,cy-o.u[1]*hw);g.lineTo(cx+o.u[0]*hw,cy+o.u[1]*hw);g.lineWidth=5;g.lineCap="round";g.strokeStyle=PTS.ar.cor;g.globalAlpha=.55;g.stroke();g.globalAlpha=1;g.lineCap="butt";g.beginPath();g.moveTo(cx-o.nx*9,cy-o.ny*9);g.lineTo(cx+o.nx*9,cy+o.ny*9);g.lineWidth=1.5;g.strokeStyle=PTS.ar.cor;g.stroke()}g.beginPath();g.arc(cx,cy,7,0,7);g.fillStyle=PTS[x.t].cor;g.fill();g.fillStyle="#222";g.fillText(rp[i].slice(0,1),cx,cy+.5)});
  const cv=$("cq"),sel=cv&&cv._sel,card=cor("--card"),ink=cor("--ink"),line=cor("--line"),bad=cor("--bad")||"#c0392b";
  const pill=(t,x,y,o)=>{const key=o.g+o.i+o.f;if(cv._editKey===key)return;g.font="700 11px DM Sans,system-ui,sans-serif";const w=Math.max(g.measureText(t).width+12,32);g.fillStyle=card;g.strokeStyle=o.bd||line;g.lineWidth=1.5;g.beginPath();g.roundRect(x-w/2,y-11,w,22,7);g.fill();g.stroke();g.fillStyle=o.fg||ink;g.fillText(t,x,y+.5);cv._pills.push(Object.assign({x,y,w,h:22,key,val:o.val,t},o))};
  const gl=(p,q,col)=>{g.save();g.lineWidth=1.5;g.strokeStyle=col;g.setLineDash([3,3]);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();g.restore()};
- if(sel&&sel.g==="aber"&&c.aber[sel.i]){const x=c.aber[sel.i],o=itemPos(Ly,a,x,N),s_=o.s,w=n(x.l)*s_,Lg=croqWallLen(a,+x.w||0),d=n(x.d),col=x.t==="porta"?"#a4482f":"#3a7ca5",i=sel.i;
+ if(sel&&sel.g==="aber"&&c.aber[sel.i]){const x=c.aber[sel.i],o=itemPos(Ly,a,x,N),s_=o.s,w=n(x.l)*s_,Lg=croqWallLen(a,+x.w||0),d=n(x.d),col=x.t==="porta"?"#a4482f":"#2aa3b8",i=sel.i;
   const at=(t,of)=>[o.x+o.u[0]*t+o.nx*of,o.y+o.u[1]*t+o.ny*of],r=Lg-d-n(x.l);
   g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x+o.u[0]*w,o.y+o.u[1]*w);g.lineWidth=12;g.globalAlpha=.25;g.strokeStyle=col;g.stroke();g.globalAlpha=1;
   const S=at(-d*s_,46),A=at(0,46),B=at(w,46),E=at((Lg-d)*s_,46);gl(S,A,col);gl(B,E,col);
@@ -772,7 +774,7 @@ function plantaDesenha(){
  S.forEach(z=>{const O=ofertaPoligono(z.W,esp).map(X);g.beginPath();O.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill()});
  S.forEach(z=>{const sel=z.i===planSel,pts=z.W.map(X);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=card;g.fill();g.globalAlpha=sel?.3:.1;g.fillStyle=terra;g.fill();g.globalAlpha=1;if(sel){g.lineWidth=2;g.strokeStyle=terra;g.stroke()}});
  S.forEach(z=>{const c=cqx(z.a),N=z.W.length;(c.aber||[]).forEach(x=>{const k=Math.min(+x.w||0,N-1),A=z.W[k],B=z.W[(k+1)%N],L_=Math.hypot(B[0]-A[0],B[1]-A[1])||1,u=[(B[0]-A[0])/L_,(B[1]-A[1])/L_],d0=Math.min(n(x.d),L_),d1=Math.min(d0+n(x.l),L_),p=X([A[0]+u[0]*d0,A[1]+u[1]*d0]),q=X([A[0]+u[0]*d1,A[1]+u[1]*d1]);
-   g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineWidth=6;g.lineCap="butt";g.strokeStyle=x.t==="porta"?"#a4482f":"#3a7ca5";g.stroke()})});
+   g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineWidth=6;g.lineCap="butt";g.strokeStyle=x.t==="porta"?"#a4482f":"#2aa3b8";g.stroke()})});
  g.font="500 11px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillStyle=mut;
  S.forEach(z=>{const N=z.W.length;for(let k=0;k<N;k++){const {A,B,L:Lg,u}=paredeVet(z.W,k);if(Lg*cv._tf.s<34)continue;const nn=normalIn(z.W,u),m=X([(A[0]+B[0])/2,(A[1]+B[1])/2]);g.save();g.translate(m[0]+nn[0]*10,m[1]-nn[1]*10);let ang=-Math.atan2(u[1],u[0]);if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI;g.rotate(ang);g.fillText(f2(Lg),0,0);g.restore()}});
  g.font="700 12px DM Sans,system-ui,sans-serif";g.fillStyle=ink;
