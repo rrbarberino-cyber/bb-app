@@ -243,7 +243,7 @@ function croqColoca(px,py){
  const Lg=croqWallLen(a,best.k);if(!Lg){croqDesenha();return}
  const [g,k]=cv._tool.split(":"),fm=v=>String(Math.round(v*100)/100).replace(".",",");
  if(g==="aber"){const l=ABR[k].l_;c.aber.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Math.max(Lg-l,0),best.t*Lg-l/2))),l:fm(l),h:fm(ABR[k].h),p:fm(ABR[k].p)});cv._sel={g:"aber",i:c.aber.length-1};salvar();croqAtualiza(true)}
- else{c.pts.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Lg,best.t*Lg))),alt:fm(PTS[k].alt)});cv._sel={g:"pts",i:c.pts.length-1};salvar();croqAtualiza(true)}}
+ else{let dn=Math.max(0,Math.min(Lg,best.t*Lg)),al=PTS[k].alt;if(k==="tomada"||k==="interruptor"){const viz=c.pts.find(z=>!z.free&&(z.t==="tomada"||z.t==="interruptor")&&(+z.w||0)===best.k&&Math.abs(n(z.d)-dn)<.15);if(viz){dn=n(viz.d);const cl=c.pts.filter(z=>!z.free&&(z.t==="tomada"||z.t==="interruptor")&&(+z.w||0)===best.k&&Math.abs(n(z.d)-dn)<.15);if(cl.some(z=>Math.abs(n(z.alt)-al)<.05))al=Math.round((Math.max(...cl.map(z=>n(z.alt)))+.3)*100)/100}}c.pts.push({t:k,w:best.k,d:fm(dn),alt:fm(al)});cv._sel={g:"pts",i:c.pts.length-1};salvar();croqAtualiza(true)}}
 function croqAchaItem(px,py,raio){
  const cv=$("cq"),Ly=cv._ly,a=L.ambientes[aberto],c=cqx(a);if(!Ly)return null;let best=null;const N=Ly.pt.length,rk=stackRank(c);
  c.aber.forEach((it,i)=>{const o=itemPos(Ly,a,it,N),w=Math.max(n(it.l)*o.s,6),x=o.x+o.u[0]*w/2,y=o.y+o.u[1]*w/2,d=Math.hypot(px-x,py-y);if(d<raio&&(!best||d<best.d))best={g:"aber",i,d}});
@@ -253,7 +253,9 @@ function croqToque(e){
  const cv=$("cq"),a=L.ambientes[aberto];a.croqui=a.croqui||{segs:[]};const c=a.croqui,Ly=cv._ly;
  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
  for(const p of (cv._pills||[]).slice().reverse()){if(Math.abs(px-p.x)<=p.w/2+3&&Math.abs(py-p.y)<=p.h/2+5){if(p.act){p.act();return}if(p.del){const cc=cqx(a);cc[p.g].splice(p.i,1);cv._sel=null;salvar();croqAtualiza(true)}else croqCampoEdita(p);return}}
- const ex=croqAchaItem(px,py,cv._tool?14:20);if(ex){cv._sel={g:ex.g,i:ex.i};croqDesenha();return}
+ const ex=croqAchaItem(px,py,cv._tool?14:20);
+ if(ex&&cv._tool&&/^pts:(tomada|interruptor)$/.test(cv._tool)&&ex.g==="pts"){const cc=cqx(a),b0=cc.pts[ex.i];if(b0&&!b0.free&&(b0.t==="tomada"||b0.t==="interruptor")){const k=cv._tool.split(":")[1],cl=cc.pts.filter(z=>!z.free&&(z.t==="tomada"||z.t==="interruptor")&&(+z.w||0)===(+b0.w||0)&&Math.abs(n(z.d)-n(b0.d))<.15),mx=Math.max(...cl.map(z=>n(z.alt)));let al=PTS[k].alt;if(cl.some(z=>Math.abs(n(z.alt)-al)<.05))al=Math.round((mx+.3)*100)/100;cc.pts.push({t:k,w:b0.w,d:b0.d,alt:fm2(al)});cv._sel={g:"pts",i:cc.pts.length-1};salvar();croqAtualiza(true);return}}
+ if(ex){cv._sel={g:ex.g,i:ex.i};croqDesenha();return}
  if(cv._sel&&!cv._tool){cv._sel=null;croqDesenha();return}
  if(cv._tool){croqColoca(px,py);return}
  let bi=-1,bd=28;if(Ly)Ly.lab.forEach((l,i)=>{const dd=Math.hypot(l.x-px,l.y-py);if(dd<bd&&!l.fecha){bd=dd;bi=i}});
@@ -502,7 +504,7 @@ function cqx(a){a.croqui=a.croqui||{segs:[]};a.croqui.aber=a.croqui.aber||[];a.c
  return a.croqui}
 function stackRank(c){const r=c.pts.map(()=>0),g={};c.pts.forEach((x,i)=>{if(x.free||(x.t!=="tomada"&&x.t!=="interruptor"))return;const w=+x.w||0;(g[w]=g[w]||[]).push(i)});
  Object.values(g).forEach(ids=>{ids.sort((p,q)=>n(c.pts[p].d)-n(c.pts[q].d));let cl=[],st=0;const flush=()=>{cl.sort((p,q)=>n(c.pts[p].alt)-n(c.pts[q].alt));cl.forEach((id,j)=>r[id]=j);cl=[]};
-  ids.forEach(id=>{const d=n(c.pts[id].d);if(cl.length&&d-st>.06)flush();if(!cl.length)st=d;cl.push(id)});flush()});return r}
+  ids.forEach(id=>{const d=n(c.pts[id].d);if(cl.length&&d-st>.1)flush();if(!cl.length)st=d;cl.push(id)});flush()});return r}
 function mundoP(a,G,p){const b=bbox(G.P),c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2],ps=a.pos||{x:c[0],y:c[1],r:0},q=rotP(p,c,ps.r||0);return[q[0]+ps.x,q[1]+ps.y]}
 function rotulos(arr,def){const c={};return arr.map(x=>{const k=def[x.t]?def[x.t].l:"?";c[k]=(c[k]||0)+1;return k+(arr.filter(y=>y.t===x.t).length>1?c[k]:"")})}
 function paredesOpts(a,sel){const N=(a.croqui.segs||[]).length;let o="";for(let k=0;k<N;k++)o+=`<option value="${k}" ${+sel===k?"selected":""}>Parede ${k+1}</option>`;if(croqCompleto(a))o+=`<option value="${N}" ${+sel===N?"selected":""}>Parede ${N+1} (fecha)</option>`;return o}
