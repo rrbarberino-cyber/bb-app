@@ -393,7 +393,7 @@ function telaLista(){
  $("bar").hidden=true;
  $("app").innerHTML=`<h1>Levantamentos</h1><p class="mut">Use na visita ao imóvel: ambiente por ambiente, com croqui, portas, janelas, pontos e fotos. No fim, gere PDF, DXF para o AutoCAD e modelo 3D para o SketchUp.</p>
  ${mcp?`<div class="card"><h2>Clientes na etapa LEVANTAMENTO</h2>${cliBusy?`<p class="mut">${esc(cliBusy)}</p>`:clientes===null?`<button class="btn ghost" style="width:100%" data-act="clientes">Carregar do Trello</button>`:clientes.length?clientes.map((c,i)=>{const ex=lista.some(l=>l.cardId===c.id);return `<button class="item" data-cli="${i}"><span><b>${esc(c.nome)}</b><span class="mut">${c.data?"Visita "+esc(fmtData(c.data))+(c.hora?" às "+esc(c.hora):""):"Sem data no card"}</span></span><span class="tag ${ex?"ok":""}">${ex?"abrir":"iniciar"}</span></button>`}).join(""):`<p class="mut">Nenhum card na lista LEVANTAMENTO do Trello.</p>`}${status&&!cliBusy?`<p class="mut">${esc(status)}</p>`:""}</div>`:""}
- <button class="btn ghost" style="width:100%;margin-top:12px" data-act="novo">Novo levantamento avulso</button>
+ <button class="btn ghost" style="width:100%;margin-top:12px" data-act="novo">Novo levantamento avulso</button>${/vetrefly\.com\.br$|^127\.0\.0\.1$/.test(location.hostname)?`<p style="margin:12px 0 0"><a href="v2/" style="color:var(--terra);font-weight:700">Testar a versão nova</a></p>`:""}
  ${lista.length?lista.map(l=>`<button class="item" data-abrir="${esc(l.id)}"><span><b>${esc(l.cliente||"Sem nome")}</b><span class="mut">${esc(fmtData(l.data))} · ${(l.ambientes||[]).length} ambiente(s)</span></span><span class="tag ${(l.ambientes||[]).length&&(l.ambientes||[]).every(a=>a.ok)?"ok":""}">${(l.ambientes||[]).filter(a=>a.ok).length}/${(l.ambientes||[]).length}</span></button>`).join(""):`<div class="empty">Nenhum levantamento ainda.</div>`}
  ${db?"":`<p class="mut" style="margin-top:16px">Sem conexão com o banco: nada será salvo.</p>`}`;
 }
@@ -437,6 +437,9 @@ function salvar(){
  saveT=setTimeout(async()=>{saveT=null;if(!db){setStatus("Não salvo (sem banco)");return}
   try{L.atualizado=new Date().toISOString();await db.doc("levantamentos/"+L.id).set(JSON.parse(JSON.stringify(L)));setStatus("Salvo")}catch(e){setStatus("Erro ao salvar. Tente de novo.");console.warn(e)}},800);
 }
+// grava na hora o que estiver pendente (ao sair da tela ou do app)
+function salvarJa(){if(!saveT)return;clearTimeout(saveT);saveT=null;if(!db||!L)return;try{L.atualizado=new Date().toISOString();const p=db.doc("levantamentos/"+L.id).set(JSON.parse(JSON.stringify(L)));if(p&&p.catch)p.catch(console.warn);setStatus("Salvo")}catch(e){console.warn(e)}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)salvarJa()});addEventListener("pagehide",salvarJa);
 function abrir(id){
  const x=lista.find(l=>l.id===id);if(!x)return;
  L=normal(JSON.parse(JSON.stringify(x)));aberto=-1;status="Salvo";render();scrollTo(0,0);
@@ -679,7 +682,7 @@ async function gerarPdf(){
  d.setFont("helvetica","bold");d.setFontSize(7.5);d.setTextColor(...T);d.text("BALDEZ BARBERINO",X,y,{charSpace:1.6});y+=2.5;d.setDrawColor(...T);d.setLineWidth(.4);d.line(X,y,X+W,y);y+=9;
  d.setFont("times","normal");d.setFontSize(20);d.setTextColor(...I);d.text("Levantamento do imóvel",X,y);y+=4;
  const tot=L.ambientes.reduce((s,a)=>s+areaNum(a),0);
- const gi=grade([{lb:"Cliente",v:L.cliente||"—",span:2},{lb:"Data da visita",v:fmtData(L.data)||"—"},{lb:"Responsável",v:L.resp||"—"},{lb:"Endereço",v:(L.endereco||"—")+(L.coord?" ("+L.coord+")":""),span:2},{lb:"Área somada",v:tot?f2(tot)+" m2":"—"},{lb:"Ambientes",v:String(L.ambientes.length)}],W,4);
+ const gi=grade([{lb:"Cliente",v:L.cliente||"—",span:2},{lb:"Data da visita",v:fmtData(L.data)||"—"},{lb:"Responsável",v:L.resp||"—"},{lb:"Endereço",v:(L.endereco||"—")+(L.coord?" ("+L.coord+")":""),span:2},{lb:"Área somada",v:tot?tot.toFixed(2).replace(".",",")+" m2":"—"},{lb:"Ambientes",v:String(L.ambientes.length)}],W,4);
  gdesenha(gi,X,y);y+=gi.h+2;
  // imóvel
  const itG=GERAIS.map(c=>{const v=valTxt(c,L.gerais);return v?{lb:c.lb.replace(/\s*\(.*\)/,""),v,span:(c.t==="area"||v.length>42)?3:1}:null}).filter(Boolean);
@@ -789,6 +792,7 @@ function croqAberDesenha(g,Ly,a){
   if(ABR[x.t].sw){const ph=at(w/2-22,104),ps=at(w/2+22,104);
    pill("⇄",ph[0],ph[1],{g:"aber",i,f:"hing",act:()=>{x.hing=x.hing==="fim"?"ini":"fim";salvar();croqAtualiza(true)},fg:col,bd:col,val:""});
    pill("⇅",ps[0],ps[1],{g:"aber",i,f:"sen",act:()=>{x.sen=x.sen==="out"?"in":"out";salvar();croqAtualiza(true)},fg:col,bd:col,val:""})}
+  if(typeof vista==="undefined"){const tp=at(w/2,ABR[x.t].sw?132:104);pill("tipo: "+ABR[x.t].sh.toLowerCase(),tp[0],tp[1],{g:"aber",i,f:"tipo",act:()=>croqPopup("aber",i,false),fg:col,bd:col,val:""})}
   const dl=at(w/2+34,17);pill("×",dl[0],dl[1],{g:"aber",i,f:"del",del:1,fg:bad,bd:bad,val:""})}
  else if(sel&&sel.g==="pts"&&c.pts[sel.i]){const x=c.pts[sel.i],o=itemPos(Ly,a,x,N),i=sel.i,col="#7a5a00";
   g.beginPath();g.arc(o.x+o.nx*(11+rk[i]*17),o.y+o.ny*(11+rk[i]*17),11,0,7);g.lineWidth=2;g.strokeStyle=col;g.stroke();
@@ -1025,8 +1029,8 @@ document.addEventListener("click",async e=>{
  if(t.dataset.delfoto){const [al,i]=t.dataset.delfoto.split(":");const o=alvoObj(al);const [id]=o.fotos.splice(+i,1);t.closest(".viewer").remove();render();salvar();if(assets&&id)assets.delete(id).catch(()=>{});return}
  const a=t.dataset.act;
  if(a==="novo"){L={id:"l"+Date.now(),cliente:"",endereco:"",data:hoje(),resp:"",gerais:{fotos:[]},ambientes:[],criado:new Date().toISOString()};aberto=-1;status="";render();salvar();return}
- if(a==="voltar"){if(unsub)try{unsub()}catch(x){}L=null;render();scrollTo(0,0);return}
- if(a==="dellev"){if(t.dataset.sure){const id=L.id;L=null;render();if(db)db.doc("levantamentos/"+id).delete().catch(console.warn)}else{t.dataset.sure=1;t.textContent="Toque de novo para excluir"}return}
+ if(a==="voltar"){salvarJa();if(unsub)try{unsub()}catch(x){}L=null;render();scrollTo(0,0);return}
+ if(a==="dellev"){if(t.dataset.sure){const id=L.id;clearTimeout(saveT);saveT=null;L=null;render();if(db)db.doc("levantamentos/"+id).delete().catch(console.warn)}else{t.dataset.sure=1;t.textContent="Toque de novo para excluir"}return}
  if(a==="clientes"){carregarClientes();return}
  if(a==="drive"){if(!window.jspdf){setStatus("Gerador de PDF não carregou.");return}
   try{const blob=await gerarPdf();const nome="Levantamento "+(L.cliente||"cliente").replace(/[^\p{L}\p{N} ]/gu,"").trim()+" "+fmtData(L.data).replace(/\//g,"-")+".pdf";
@@ -1067,7 +1071,7 @@ if(t.dataset.cqgrp){const sub=document.querySelector(`[data-sub="${t.dataset.cqg
   try{const b=nomeBase();const pdf=await gerarPdf();const r1=await enviarDrive(pdf,"Levantamento "+b+".pdf","application/pdf");
    const dx=gerarDxf(dxfUn);await enviarDrive(baixarTexto(dx.txt),"Levantamento "+b+".dxf","application/octet-stream");
    const de=gerarDae();if(de.n)await enviarDrive(baixarTexto(de.txt),"Modelo 3D "+b+".dae","application/octet-stream");
-   if(L.cardId&&mcp){try{const tot=L.ambientes.reduce((s_,x)=>s_+areaNum(x),0);await mcp.callTool("Trello","trelloWriteCard",{action:"add_comment",cardId:L.cardId,text:"🤖 Assistente: levantamento salvo no Drive ("+L.ambientes.length+" ambiente(s), "+f2(tot)+" m²): PDF, DXF"+(de.n?" e modelo 3D":"")+"."})}catch(e){console.warn(e)}}
+   if(L.cardId&&mcp){try{const tot=L.ambientes.reduce((s_,x)=>s_+areaNum(x),0);await mcp.callTool("Trello","trelloWriteCard",{action:"add_comment",cardId:L.cardId,text:"🤖 Assistente: levantamento salvo no Drive ("+L.ambientes.length+" ambiente(s), "+tot.toFixed(2).replace(".",",")+" m²): PDF, DXF"+(de.n?" e modelo 3D":"")+"."})}catch(e){console.warn(e)}}
    setStatus("PDF, DXF"+(de.n?" e 3D":"")+" salvos no Drive: "+(L.pastaNome||"01_LEVANTAMENTO"));render()}
   catch(err){setStatus((err&&err.message)||"Erro ao salvar no Drive");console.warn(err)}return}
  if(t.dataset.cq&&aberto>=0){const a=L.ambientes[aberto];a.croqui=a.croqui||{segs:[]};const c=a.croqui;
