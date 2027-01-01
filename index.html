@@ -125,7 +125,7 @@ const area=a=>{const x=areaNum(a);return x?x.toFixed(2).replace(".",",")+" m²":
 // ---------- croqui (prancheta digital) ----------
 const rad=d=>d*Math.PI/180;
 const DIRS=[[0,"→ direita"],[45,"↗ cima/dir."],[90,"↑ cima"],[135,"↖ cima/esq."],[180,"← esquerda"],[225,"↙ baixo/esq."],[270,"↓ baixo"],[315,"↘ baixo/dir."]];
-const f2=v=>(Math.round(v*100)/100).toFixed(2).replace(".",",");
+const f2=v=>{let t=(Math.round(v*1000)/1000).toFixed(3);if(t.endsWith("0"))t=t.slice(0,-1);return t.replace(".",",")};
 function croqPts(a){const c=a.croqui||{};let x=0,y=0;const P=[[0,0]];(c.segs||[]).forEach(s=>{const m=n(s.m)||s.p||0;x+=m*Math.cos(rad(s.a));y+=m*Math.sin(rad(s.a));P.push([x,y])});return P}
 function croqCompleto(a){const c=a.croqui;return !!(c&&c.segs.length>=2&&c.segs.every(s=>n(s.m)>0))}
 function croqArea(a){if(!croqCompleto(a))return 0;const P=croqPts(a);let s=0;for(let i=0;i<P.length;i++){const q=P[(i+1)%P.length];s+=P[i][0]*q[1]-q[0]*P[i][1]}return Math.abs(s)/2}
@@ -225,7 +225,7 @@ function croqPopup(g,idx,novo){
  const ops=isF?"":paredesOpts(a,it.w);
  const F=(k,lb,v)=>`<label class="f">${lb}<input data-pf="${k}" inputmode="decimal" value="${esc(v)}"></label>`;
  const campos=isF?F("x","À direita do canto 1 (m)",it.x)+F("y","Acima do canto 1 (m)",it.y)
-  :`<label class="f">Parede<select data-pf="w">${ops}</select></label>${F("d","Distância do início da parede (m)",it.d)}${isA?F("l","Largura (m)",it.l)+F("h","Altura (m)",it.h)+(it.t==="janela"?F("p","Peitoril, altura do chão (m)",it.p):""):F("alt","Altura do ponto (m)",it.alt)}`;
+  :`<label class="f">Parede<select data-pf="w">${ops}</select></label>${F("d","Distância do início da parede (m)",it.d)}${isA?F("l","Largura (m)",it.l)+F("h","Altura (m)",it.h)+(isJ(it)?F("p","Peitoril, altura do chão (m)",it.p):""):F("alt","Altura do ponto (m)",it.alt)}`;
  const bt=isF?`<button type="button" class="btn ghost sm" data-pq="cenamb">Centralizar no ambiente</button>`:`<button type="button" class="btn ghost sm" data-pq="cent">Centralizar na parede</button><button type="button" class="btn ghost sm" data-pq="ini">Encostar no início</button><button type="button" class="btn ghost sm" data-pq="fim">Encostar no fim</button>`;
  const bk=document.createElement("div");bk.className="bbpopbk";const pop=document.createElement("div");pop.className="bbpop";
  pop.innerHTML=`<h3>${novo?"Novo ":""}${nome}${novo?"":" · editar"}</h3><div class="pg">${campos}</div>
@@ -256,7 +256,7 @@ function croqColoca(px,py){
  Ly.edges.forEach(([p,q,i])=>{const r=distSeg(px,py,p,q);if(r.d<28&&(!best||r.d<best.d))best={d:r.d,t:r.t,k:i>=0?i:c.segs.length}});
  if(!best){croqDesenha();return}
  const Lg=croqWallLen(a,best.k);if(!Lg){croqDesenha();return}
- const [g,k]=cv._tool.split(":"),fm=v=>String(Math.round(v*100)/100).replace(".",",");
+ const [g,k]=cv._tool.split(":"),fm=fm2;
  if(g==="aber"){const l=ABR[k].l_;c.aber.push({t:k,w:best.k,d:fm(Math.max(0,Math.min(Math.max(Lg-l,0),best.t*Lg-l/2))),l:fm(l),h:fm(ABR[k].h),p:fm(ABR[k].p)});cv._sel={g:"aber",i:c.aber.length-1};salvar();croqAtualiza(true)}
  else{let dn=Math.max(0,Math.min(Lg,best.t*Lg)),al=PTS[k].alt;if(k==="tomada"||k==="interruptor"){const viz=c.pts.find(z=>!z.free&&(z.t==="tomada"||z.t==="interruptor")&&(+z.w||0)===best.k&&Math.abs(n(z.d)-dn)<.15);if(viz){dn=n(viz.d);const cl=c.pts.filter(z=>!z.free&&(z.t==="tomada"||z.t==="interruptor")&&(+z.w||0)===best.k&&Math.abs(n(z.d)-dn)<.15);if(cl.some(z=>Math.abs(n(z.alt)-al)<.05))al=Math.round((Math.max(...cl.map(z=>n(z.alt)))+.3)*100)/100}}c.pts.push({t:k,w:best.k,d:fm(dn),alt:fm(al)});cv._sel={g:"pts",i:c.pts.length-1};salvar();croqAtualiza(true)}}
 function croqAchaItem(px,py,raio){
@@ -298,13 +298,13 @@ function medidas(a){
  const pd=campo(CAMPOS.find(x=>x.k==="pd"),a,"a");
  if(a.formato!=="Irregular"&&a.formato!=="Desenhar")return fmt+`<div class="g3">${["larg","comp"].map(k=>campo(CAMPOS.find(x=>x.k===k),a,"a")).join("")}${pd}</div>${area(a)?`<p class="mut" style="margin:6px 0 0">Área: <b>${area(a)}</b></p>`:""}`;
  if(a.formato==="Desenhar"){a.croqui=a.croqui||{segs:[]};
-  const IC={porta:'<path d="M6 21V4h9l3 17M3 21h18"/><path d="M12.5 13h.01"/>',janela:'<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 3v18M5 12h14"/>',tomada:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9.5v2M15 9.5v2M10 16h4"/>',interruptor:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><rect x="10" y="7" width="4" height="6" rx="1"/>',luz:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.4V16h8v-2.6A6 6 0 0 0 12 3z"/>',ar:'<rect x="3" y="5" width="18" height="7" rx="2"/><path d="M7 16c0 2 2 2 2 4M12 16c0 2 2 2 2 4M17 16c0 2 2 2 2 4"/>',agua:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',esgoto:'<path d="M12 3v12M7 11l5 5 5-5M5 21h14"/>',ralo:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M7 12h10"/>',gas:'<path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/>'};
-  const CORAB={porta:"#a4482f",janela:"#2aa3b8"};
-  const ABRS=Object.keys(ABR).map(k=>[`aber:${k}`,ABR[k].nome,CORAB[k]||"#888",k]);
+  const IC={porta:'<path d="M6 21V4h9l3 17M3 21h18"/><path d="M12.5 13h.01"/>',janela:'<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 3v18M5 12h14"/>',pcorrer:'<path d="M3 21h18M3 4h18M8 7h7v14H8z"/><path d="M17 13h4m-1.6-1.6L21 13l-1.6 1.6"/>',vao:'<path d="M6 21V5h12v16M3 21h18"/><path d="M9 13h6" stroke-dasharray="2 2"/>',jcorrer2:'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14M5.5 12h4M14.5 12h4"/>',jcorrer4:'<rect x="2" y="5" width="20" height="14" rx="1.5"/><path d="M7 5v14M12 5v14M17 5v14"/>',jbasc:'<rect x="5" y="6" width="14" height="12" rx="1.5"/><path d="M5 6l7 7 7-7"/>',tomada:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9.5v2M15 9.5v2M10 16h4"/>',interruptor:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><rect x="10" y="7" width="4" height="6" rx="1"/>',luz:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.4V16h8v-2.6A6 6 0 0 0 12 3z"/>',ar:'<rect x="3" y="5" width="18" height="7" rx="2"/><path d="M7 16c0 2 2 2 2 4M12 16c0 2 2 2 2 4M17 16c0 2 2 2 2 4"/>',agua:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',esgoto:'<path d="M12 3v12M7 11l5 5 5-5M5 21h14"/>',ralo:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M7 12h10"/>',gas:'<path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/>'};
+  const CORAB={};Object.keys(ABR).forEach(k=>CORAB[k]=ABR[k].cor);
+  const ABRS=Object.keys(ABR).map(k=>[`aber:${k}`,ABR[k].sh||ABR[k].nome,CORAB[k]||"#888",k]);
   const tb=(arr)=>arr.map(([t,nm,c,ic])=>`<button type="button" data-cqtool="${t}" style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[ic]||""}</svg>${nm}</button>`).join("");
   const P=(k,nm)=>[`pts:${k}`,nm||PTS[k].nome,PTS[k].cor,k];
   const grupos=[["Aberturas",ABRS],["Elétrica",[P("tomada"),P("interruptor","Interrup."),P("luz","Luz"),P("ar","Ar-cond.")]],["Hidráulica e gás",[P("agua"),P("esgoto"),P("ralo"),P("gas")]]];
-  return fmt+`<div class="ajuda mut" id="ajudaDes" ${ajudaDes?"":"hidden"}><p><b>Prancheta.</b> Toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir.</p><p><b>Itens.</b> Na porta, ⇄ troca o lado da dobradiça e ⇅ troca o sentido de abertura (dentro ou fora). Toque no botão e depois na parede. Ralo e luz vão em qualquer ponto dentro do ambiente. Toque em uma porta, janela ou ponto para ver as cotas e alterar na própria tela. O ar-condicionado é medido pelo eixo da unidade.</p><p><b>Trena laser.</b> Funciona na versão instalada no Chrome (Android, Windows) ou no Bluefy (iPad).</p></div><div id="laser" style="margin-top:8px">${Laser.html()}</div><div class="tg">${grupos.map(([h,l])=>`<div><h6>${h}</h6><div class="tgrow">${tb(l)}</div></div>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button><button class="btn ghost sm" data-cq="modo">${modoPar?"Concluir edição":"Editar paredes"}</button><button class="btn ghost sm" data-cq="reabrir">Continuar desenhando</button></div></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
+  return fmt+`<div class="ajuda mut" id="ajudaDes" ${ajudaDes?"":"hidden"}><p><b>Prancheta.</b> Toque no ponto de partida e depois em cada canto (a linha gruda em 0°, 45° e 90°), ou arraste o dedo em cada parede. A medida aparece sobre a linha para digitar na hora. Para fechar, toque no ponto de partida. Toque em uma medida para corrigir.</p><p><b>Itens.</b> Aberturas: porta de giro, de correr, vão (passagem sem folha), janela, janela de correr de 2 ou 4 folhas e basculante (a dos banheiros). Na porta de giro, ⇄ troca o lado da dobradiça e ⇅ troca o sentido de abertura (dentro ou fora). Toque no botão e depois na parede. Ralo e luz vão em qualquer ponto dentro do ambiente. Toque em uma porta, janela ou ponto para ver as cotas e alterar na própria tela. O ar-condicionado é medido pelo eixo da unidade.</p><p><b>Trena laser.</b> Funciona na versão instalada no Chrome (Android, Windows) ou no Bluefy (iPad).</p></div><div id="laser" style="margin-top:8px">${Laser.html()}</div><div class="tg">${grupos.map(([h,l])=>`<div><h6>${h}</h6><div class="tgrow">${tb(l)}</div></div>`).join("")}</div><div class="cqwrap"><canvas id="cq"></canvas></div><div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><p class="mut" id="cqar" style="margin:0"></p><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost sm" data-cq="undo">↶ Desfazer parede</button><button class="btn ghost sm" data-cq="modo">${modoPar?"Concluir edição":"Editar paredes"}</button><button class="btn ghost sm" data-cq="reabrir">Continuar desenhando</button></div></div><details style="margin-top:6px"><summary class="mut" style="cursor:pointer;padding:6px 0">Lista de medidas, desfazer e portas</summary><div id="cqlist">${croqListaHtml(a)}</div></details><div class="g2"><label class="f">Área medida direto (m²), se tiver<input data-a="areaManual" inputmode="decimal" value="${esc(a.areaManual)}" placeholder="substitui o cálculo"></label>${pd}</div>`}
  const partes=a.partes&&a.partes.length?a.partes:[{l:"",c:""}];a.partes=partes;
  return fmt+`<p class="mut" style="margin:8px 0 0">Divida o ambiente em retângulos (um L vira 2 partes) e meça cada um. Tire também uma foto do croqui com a medida de cada parede.</p>
  ${partes.map((p,j)=>`<div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px"><label class="f">Parte ${j+1}: largura<input data-parte="${j}:l" inputmode="decimal" value="${esc(p.l)}"></label><label class="f">comprimento<input data-parte="${j}:c" inputmode="decimal" value="${esc(p.c)}"></label>${partes.length>1?`<button class="btn ghost sm" data-delparte="${j}" title="Remover parte" style="min-height:46px">×</button>`:"<span></span>"}</div>`).join("")}
@@ -699,13 +699,31 @@ async function gerarPdf(){
 
 // ---------- v2: portas, janelas, pontos, trena, DXF e 3D ----------
 const PTS={tomada:{l:"T",nome:"Tomada",alt:.3,cor:"#e6b422"},interruptor:{l:"I",nome:"Interruptor",alt:1.1,cor:"#a56cd8"},luz:{l:"L",nome:"Ponto de luz",alt:2.6,cor:"#ec6a9a"},agua:{l:"A",nome:"Água fria",alt:.6,cor:"#2f6fe4"},aguaq:{l:"Q",nome:"Água quente",alt:.6,cor:"#d9532b"},gas:{l:"G",nome:"Gás",alt:.5,cor:"#a8b82a"},ar:{l:"C",nome:"Ar-condicionado (eixo)",alt:2.2,cor:"#43a047"},esgoto:{l:"E",nome:"Esgoto",alt:0,cor:"#8d6e63"},ralo:{l:"R",nome:"Ralo",alt:0,cor:"#8e9aa6"}};
-const ABR={porta:{l:"P",nome:"Porta",l_:.8,h:2.1,p:0},janela:{l:"J",nome:"Janela",l_:1.2,h:1.2,p:1.1}};
+const ABR={
+ porta:{l:"P",nome:"Porta de giro",sh:"Porta giro",g:"p",sw:1,cor:"#a4482f",l_:.8,h:2.1,p:0},
+ pcorrer:{l:"C",nome:"Porta de correr",sh:"Porta correr",g:"p",cor:"#a4482f",l_:.9,h:2.1,p:0},
+ vao:{l:"V",nome:"Vão (sem folha)",sh:"Vão",g:"v",cor:"#a4482f",l_:.9,h:2.1,p:0},
+ janela:{l:"J",nome:"Janela",sh:"Janela",g:"j",cor:"#2aa3b8",l_:1.2,h:1.2,p:1.1},
+ jcorrer2:{l:"D",nome:"Janela de correr 2 folhas",sh:"Jan. 2 folhas",g:"j",cor:"#2aa3b8",l_:1.5,h:1,p:1.1},
+ jcorrer4:{l:"Q",nome:"Janela de correr 4 folhas",sh:"Jan. 4 folhas",g:"j",cor:"#2aa3b8",l_:2,h:1,p:1.1},
+ jbasc:{l:"B",nome:"Janela basculante",sh:"Basculante",g:"j",cor:"#2aa3b8",l_:.6,h:.5,p:1.6}};
+const isJ=x=>!!(ABR[x.t]&&ABR[x.t].g==="j");
+// símbolo em planta: [s1,off1,s2,off2,tracejado] com s ao longo da parede (0..l) e off na espessura (0..e)
+function abSim(t,l,e){const L=[];const fr=()=>{L.push([0,0,l,0],[0,e,l,e])};
+ if(t==="janela"){L.push([0,0,l,0],[0,e/2,l,e/2],[0,e,l,e])}
+ else if(t==="jcorrer2"){fr();L.push([0,e/3,l*.55,e/3],[l*.45,2*e/3,l,2*e/3])}
+ else if(t==="jcorrer4"){fr();const q=l/4,v=q*.15;for(let i=0;i<4;i++)L.push([Math.max(0,i*q-v),(i%2?2:1)*e/3,Math.min(l,(i+1)*q+v),(i%2?2:1)*e/3])}
+ else if(t==="jbasc"){fr();L.push([0,0,l/2,e,1],[l,0,l/2,e,1])}
+ else if(t==="pcorrer"){L.push([l*.45,e/3,l,e/3],[l*.45,2*e/3,l,2*e/3],[l,e/2,l*1.55,e/2,1])}
+ else if(t==="vao"){L.push([0,e/2,l,e/2,1])}
+ return L}
+
 const FREE={ralo:1,luz:1};
 function freeBB(a){const P=croqPts(a);return{x0:Math.min(...P.map(p=>p[0])),y1:Math.max(...P.map(p=>p[1])),P}}
 function freeL(a,it){const b=freeBB(a);return n(it.x)-b.x0}
 function freeT(a,it){const b=freeBB(a);return b.y1-n(it.y)}
 function freeSet(a,it,fx,fy){const b=freeBB(a),nx=fx==null?n(it.x):b.x0+n(fx),ny=fy==null?n(it.y):b.y1-n(fy);if(n(fx==null?0:fx)<0||n(fy==null?0:fy)<0)return false;if(!dentro([nx,ny],b.P))return false;it.x=fm2(nx);it.y=fm2(ny);return true}
-const fm2=v=>String(Math.round(v*100)/100).replace(".",",");
+const fm2=v=>String(Math.round(v*1000)/1000).replace(".",",");
 function altPt(a,x){return x.t==="ralo"?0:x.t==="luz"?(n(a.pd)||2.7):n(x.alt)}
 function cqx(a){a.croqui=a.croqui||{segs:[]};a.croqui.aber=a.croqui.aber||[];a.croqui.pts=a.croqui.pts||[];
  a.croqui.pts.forEach(x=>{if(FREE[x.t]&&!x.free){const P=croqPts(a),w=+x.w||0;let px=0,py=0;if(croqCompleto(a)&&P[w]){const A=P[w],B=P[(w+1)%P.length],Lg=Math.hypot(B[0]-A[0],B[1]-A[1])||1,u=[(B[0]-A[0])/Lg,(B[1]-A[1])/Lg],nin=normalIn(P,u);px=A[0]+u[0]*n(x.d)+nin[0]*.3;py=A[1]+u[1]*n(x.d)+nin[1]*.3}x.free=true;x.x=fm2(px);x.y=fm2(py);delete x.w;delete x.d;delete x.alt}});
@@ -747,23 +765,24 @@ function swingPts(x,o,w){const st=x.hing!=="fim",H=st?[o.x,o.y]:[o.x+o.u[0]*w,o.
 function croqAberDesenha(g,Ly,a){
  const c=cqx(a);if(!croqCompleto(a)||(!c.aber.length&&!c.pts.length))return;const N=Ly.pt.length;
  const rl=rotulos(c.aber,ABR),rp=rotulos(c.pts,PTS);g.save();g.lineCap="butt";g.font="700 11px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
- c.aber.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),w=Math.max(n(x.l)*o.s,6);g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x+o.u[0]*w,o.y+o.u[1]*w);g.lineWidth=7;g.strokeStyle=x.t==="porta"?"#a4482f":"#2aa3b8";g.stroke();
-  if(x.t==="porta"){const sw=swingPts(x,o,w);g.beginPath();g.moveTo(sw.H[0],sw.H[1]);g.lineTo(sw.leaf[0],sw.leaf[1]);sw.arc.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.lineWidth=1.6;g.stroke()}
+ c.aber.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),w=Math.max(n(x.l)*o.s,6);g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x+o.u[0]*w,o.y+o.u[1]*w);g.lineWidth=7;g.strokeStyle=ABR[x.t].cor;if(ABR[x.t].g==="v"||/^(pcorrer|vao|jcorrer2|jcorrer4|jbasc)$/.test(x.t))g.globalAlpha=.3;g.stroke();g.globalAlpha=1;
+  if(/^(pcorrer|vao|jcorrer2|jcorrer4|jbasc)$/.test(x.t)){g.save();g.lineWidth=1.4;g.lineCap="butt";abSim(x.t,w,7).forEach(q=>{const P=(s,f)=>[o.x+o.u[0]*s+o.nx*(f-3.5),o.y+o.u[1]*s+o.ny*(f-3.5)],A_=P(q[0],q[1]),B_=P(q[2],q[3]);g.setLineDash(q[4]?[3,3]:[]);g.beginPath();g.moveTo(A_[0],A_[1]);g.lineTo(B_[0],B_[1]);g.stroke()});g.restore()}
+  if(ABR[x.t].sw){const sw=swingPts(x,o,w);g.beginPath();g.moveTo(sw.H[0],sw.H[1]);g.lineTo(sw.leaf[0],sw.leaf[1]);sw.arc.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.lineWidth=1.6;g.stroke()}
   g.fillStyle=g.strokeStyle;g.fillText(rl[i],o.x+o.u[0]*w/2+o.nx*-13,o.y+o.u[1]*w/2-o.ny*0+o.ny*-13)});
  const rk=stackRank(c);c.pts.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),of=11+rk[i]*17,cx=o.x+o.nx*of,cy=o.y+o.ny*of;if(x.t==="ar"&&!x.free){const hw=.45*(o.s||40);g.beginPath();g.moveTo(cx-o.u[0]*hw,cy-o.u[1]*hw);g.lineTo(cx+o.u[0]*hw,cy+o.u[1]*hw);g.lineWidth=5;g.lineCap="round";g.strokeStyle=PTS.ar.cor;g.globalAlpha=.55;g.stroke();g.globalAlpha=1;g.lineCap="butt";g.beginPath();g.moveTo(cx-o.nx*9,cy-o.ny*9);g.lineTo(cx+o.nx*9,cy+o.ny*9);g.lineWidth=1.5;g.strokeStyle=PTS.ar.cor;g.stroke()}g.beginPath();g.arc(cx,cy,7,0,7);g.fillStyle=PTS[x.t].cor;g.fill();g.fillStyle="#222";g.fillText(rp[i].slice(0,1),cx,cy+.5)});
  const cv=$("cq"),sel=cv&&cv._sel,card=cor("--card"),ink=cor("--ink"),line=cor("--line"),bad=cor("--bad")||"#c0392b";
  const pill=(t,x,y,o)=>{const key=o.g+o.i+o.f;if(cv._editKey===key)return;g.font="700 11px DM Sans,system-ui,sans-serif";const w=Math.max(g.measureText(t).width+12,32);g.fillStyle=card;g.strokeStyle=o.bd||line;g.lineWidth=1.5;g.beginPath();g.roundRect(x-w/2,y-11,w,22,7);g.fill();g.stroke();g.fillStyle=o.fg||ink;g.fillText(t,x,y+.5);cv._pills.push(Object.assign({x,y,w,h:22,key,val:o.val,t},o))};
  const gl=(p,q,col)=>{g.save();g.lineWidth=1.5;g.strokeStyle=col;g.setLineDash([3,3]);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();g.restore()};
- if(sel&&sel.g==="aber"&&c.aber[sel.i]){const x=c.aber[sel.i],o=itemPos(Ly,a,x,N),s_=o.s,w=n(x.l)*s_,Lg=croqWallLen(a,+x.w||0),d=n(x.d),col=x.t==="porta"?"#a4482f":"#2aa3b8",i=sel.i;
+ if(sel&&sel.g==="aber"&&c.aber[sel.i]){const x=c.aber[sel.i],o=itemPos(Ly,a,x,N),s_=o.s,w=n(x.l)*s_,Lg=croqWallLen(a,+x.w||0),d=n(x.d),col=ABR[x.t].cor,i=sel.i;
   const at=(t,of)=>[o.x+o.u[0]*t+o.nx*of,o.y+o.u[1]*t+o.ny*of],r=Lg-d-n(x.l);
   g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x+o.u[0]*w,o.y+o.u[1]*w);g.lineWidth=12;g.globalAlpha=.25;g.strokeStyle=col;g.stroke();g.globalAlpha=1;
   const S=at(-d*s_,46),A=at(0,46),B=at(w,46),E=at((Lg-d)*s_,46);gl(S,A,col);gl(B,E,col);
   pill(fm2(d),(S[0]+A[0])/2,(S[1]+A[1])/2,{g:"aber",i,f:"d",val:fm2(d),set:v=>x.d=v,fg:col,bd:col});
   pill(fm2(Math.max(r,-99)),(B[0]+E[0])/2,(B[1]+E[1])/2,{g:"aber",i,f:"r",val:fm2(r),set:v=>x.d=fm2(Lg-n(x.l)-n(v)),fg:r<-.005?bad:col,bd:r<-.005?bad:col});
   const m=at(w/2,17);pill(fm2(n(x.l)),m[0],m[1],{g:"aber",i,f:"l",val:fm2(n(x.l)),set:v=>x.l=v,fg:col,bd:col});
-  const jn=x.t==="janela",h=at(w/2-(jn?38:0),74);pill("alt "+fm2(n(x.h)),h[0],h[1],{g:"aber",i,f:"h",val:fm2(n(x.h)),set:v=>x.h=v});
-  if(x.t==="janela"){const p=at(w/2+38,74);pill("peit "+fm2(n(x.p)),p[0],p[1],{g:"aber",i,f:"p",val:fm2(n(x.p)),set:v=>x.p=v})}
-  if(x.t==="porta"){const ph=at(w/2-22,104),ps=at(w/2+22,104);
+  const jn=isJ(x),h=at(w/2-(jn?38:0),74);pill("alt "+fm2(n(x.h)),h[0],h[1],{g:"aber",i,f:"h",val:fm2(n(x.h)),set:v=>x.h=v});
+  if(isJ(x)){const p=at(w/2+38,74);pill("peit "+fm2(n(x.p)),p[0],p[1],{g:"aber",i,f:"p",val:fm2(n(x.p)),set:v=>x.p=v})}
+  if(ABR[x.t].sw){const ph=at(w/2-22,104),ps=at(w/2+22,104);
    pill("⇄",ph[0],ph[1],{g:"aber",i,f:"hing",act:()=>{x.hing=x.hing==="fim"?"ini":"fim";salvar();croqAtualiza(true)},fg:col,bd:col,val:""});
    pill("⇅",ps[0],ps[1],{g:"aber",i,f:"sen",act:()=>{x.sen=x.sen==="out"?"in":"out";salvar();croqAtualiza(true)},fg:col,bd:col,val:""})}
   const dl=at(w/2+34,17);pill("×",dl[0],dl[1],{g:"aber",i,f:"del",del:1,fg:bad,bd:bad,val:""})}
@@ -784,13 +803,14 @@ function croqAberDesenha(g,Ly,a){
 function pdfAber(d,bx,by,Ly,a,cores){
  const c=cqx(a);if(!croqCompleto(a)||(!c.aber.length&&!c.pts.length))return;const N=Ly.pt.length;
  const rl=rotulos(c.aber,ABR),rp=rotulos(c.pts,PTS);d.setFont("helvetica","bold");d.setFontSize(5.5);
- c.aber.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),w=Math.max(n(x.l)*o.s,1.2);d.setLineWidth(1.3);d.setDrawColor(...(x.t==="porta"?[164,74,47]:[58,124,165]));d.line(bx+o.x,by+o.y,bx+o.x+o.u[0]*w,by+o.y+o.u[1]*w);
-  if(x.t==="porta"){const sw=swingPts(x,o,w);d.setLineWidth(.25);d.setDrawColor(164,74,47);d.line(bx+sw.H[0],by+sw.H[1],bx+sw.leaf[0],by+sw.leaf[1]);for(let k=1;k<sw.arc.length;k++)d.line(bx+sw.arc[k-1][0],by+sw.arc[k-1][1],bx+sw.arc[k][0],by+sw.arc[k][1])}
-  d.setTextColor(...(x.t==="porta"?[164,74,47]:[58,124,165]));d.text(rl[i],bx+o.x+o.u[0]*w/2-o.nx*2.6,by+o.y+o.u[1]*w/2-o.ny*2.6+.7,{align:"center"})});
+ c.aber.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),w=Math.max(n(x.l)*o.s,1.2);d.setLineWidth(1.3);d.setDrawColor(...(ABR[x.t].g==="j"?[58,124,165]:[164,74,47]));d.line(bx+o.x,by+o.y,bx+o.x+o.u[0]*w,by+o.y+o.u[1]*w);
+  if(/^(pcorrer|vao|jcorrer2|jcorrer4|jbasc)$/.test(x.t)){d.setLineWidth(.25);abSim(x.t,w,2).forEach(q=>{const P=(s,f)=>[bx+o.x+o.u[0]*s+o.nx*(f-1),by+o.y+o.u[1]*s+o.ny*(f-1)],A_=P(q[0],q[1]),B_=P(q[2],q[3]);d.line(A_[0],A_[1],B_[0],B_[1])})}
+  if(ABR[x.t].sw){const sw=swingPts(x,o,w);d.setLineWidth(.25);d.setDrawColor(164,74,47);d.line(bx+sw.H[0],by+sw.H[1],bx+sw.leaf[0],by+sw.leaf[1]);for(let k=1;k<sw.arc.length;k++)d.line(bx+sw.arc[k-1][0],by+sw.arc[k-1][1],bx+sw.arc[k][0],by+sw.arc[k][1])}
+  d.setTextColor(...(ABR[x.t].g==="j"?[58,124,165]:[164,74,47]));d.text(rl[i],bx+o.x+o.u[0]*w/2-o.nx*2.6,by+o.y+o.u[1]*w/2-o.ny*2.6+.7,{align:"center"})});
  const rk=stackRank(c);c.pts.forEach((x,i)=>{const o=itemPos(Ly,a,x,N),of=2.2+rk[i]*3.4,cx=bx+o.x+o.nx*of,cy=by+o.y+o.ny*of;d.setFillColor(224,168,0);d.circle(cx,cy,1.2,"F");d.setTextColor(40,40,40);d.text(rp[i].slice(0,1),cx,cy+.6,{align:"center"})})
 }
 function aberTexto(a){const c=cqx(a),rl=rotulos(c.aber,ABR),rp=rotulos(c.pts,PTS);const f=v=>n(v)?f2(n(v)):"?";
- const ab=c.aber.map((x,i)=>`${rl[i]}: parede ${(+x.w||0)+1}, a ${f(x.d)} m do início, ${f(x.l)} x ${f(x.h)}${x.t==="janela"?", peitoril "+f(x.p):""}`).join("\n");
+ const ab=c.aber.map((x,i)=>`${rl[i]}: parede ${(+x.w||0)+1}, ${ABR[x.t].nome}, a ${f(x.d)} m do início, ${f(x.l)} x ${f(x.h)}${isJ(x)?", peitoril "+f(x.p):""}`).join("\n");
  const pt=c.pts.map((x,i)=>(x.free?`${rp[i]} ${PTS[x.t].nome}: no ambiente (${f2(freeL(a,x))} m da parede esquerda, ${f2(freeT(a,x))} m do topo), cota ${x.t==="ralo"?"do piso":"do pé-direito ("+f2(altPt(a,x))+" m)"}`:`${rp[i]} ${PTS[x.t].nome}: parede ${(+x.w||0)+1}, a ${f(x.d)} m, altura ${f(x.alt)}`)).join("\n");return[ab,pt].filter(Boolean).join("\n")}
 // ---------- trena laser Bluetooth ----------
 const Laser={dev:null,nome:"",ok:false,ult:null,
@@ -830,13 +850,14 @@ function gerarDxf(un){
    if(!vizinha(SS,z,k,esp)){const O1=OQ[k],off=(A[0]-nin[0]*esp-O1[0])*u[0]+(A[1]-nin[1]*esp-O1[1])*u[1];
     const O2=OQ[(k+1)%N];for(const [s0,s1] of solid){const a0=s0+off,a1=s1+off,P0=s0<=1e-9?O1:[O1[0]+u[0]*a0,O1[1]+u[1]*a0],P1=s1>=Lg-1e-9?O2:[O1[0]+u[0]*a1,O1[1]+u[1]*a1];line("BB_PAREDE",P0[0],P0[1],P1[0],P1[1])}}
    for(const o of ops)for(const s of o){const p=at(s,0),q=at(s,esp);line("BB_PAREDE",p[0],p[1],q[0],q[1])}
-   for(const x of G.aber)if(x.t==="janela"&&(Math.min(+x.w||0,N-1))===k){const s0=Math.max(0,n(x.d)),s1=Math.min(Lg,n(x.d)+n(x.l));for(const off of [0,esp/2,esp]){const p=at(s0,off),q=at(s1,off);line("BB_JANELA",p[0],p[1],q[0],q[1])}}
+   for(const x of G.aber)if(isJ(x)&&(Math.min(+x.w||0,N-1))===k){const s0=Math.max(0,n(x.d)),l_=Math.max(0,Math.min(Lg,n(x.d)+n(x.l))-s0);for(const q of abSim(x.t,l_,esp)){const p=at(s0+q[0],q[1]),r=at(s0+q[2],q[3]);line("BB_JANELA",p[0],p[1],r[0],r[1])}}
    txt("BB_COTA",(A[0]+B[0])/2-nin[0]*.25-.15,(A[1]+B[1])/2-nin[1]*.25-.04,.08,f2(Lg).replace(",","."),Math.atan2(u[1],u[0])*180/Math.PI)}
   const cx=Q.reduce((t,p)=>t+p[0],0)/N,cy=Q.reduce((t,p)=>t+p[1],0)/N;txt("BB_TEXTO",cx-.5,cy+.1,.12,a.nome);txt("BB_TEXTO",cx-.5,cy-.15,.08,"Area "+area(a).replace(",",".")+"  PD "+f2(G.pd));
   const rl=rotulos(G.aber,ABR),rp=rotulos(G.pts,PTS);
-  G.aber.forEach((x,i)=>{const {A,u}=paredeVet(Q,Math.min(+x.w||0,N-1));const nin=normalIn(Q,u),d0=n(x.d),l=n(x.l),lay=x.t==="porta"?"BB_PORTA":"BB_JANELA";
+  G.aber.forEach((x,i)=>{const {A,u}=paredeVet(Q,Math.min(+x.w||0,N-1));const nin=normalIn(Q,u),d0=n(x.d),l=n(x.l),lay=isJ(x)?"BB_JANELA":"BB_PORTA";
    const p0=[A[0]+u[0]*d0,A[1]+u[1]*d0],p1=[p0[0]+u[0]*l,p0[1]+u[1]*l];
-   if(x.t==="porta"){const st=x.hing!=="fim",H=st?p0:p1,dw=st?u:[-u[0],-u[1]],sd=x.sen==="out"?[-nin[0],-nin[1]]:nin;
+   if(ABR[x.t].g==="p"&&!ABR[x.t].sw||ABR[x.t].g==="v"){const a_=(s,f)=>[A[0]+u[0]*(d0+s)-nin[0]*f,A[1]+u[1]*(d0+s)-nin[1]*f];for(const q of abSim(x.t,l,esp)){const P_=a_(q[0],q[1]),Q_=a_(q[2],q[3]);line(lay,P_[0],P_[1],Q_[0],Q_[1])}}
+   if(ABR[x.t].sw){const st=x.hing!=="fim",H=st?p0:p1,dw=st?u:[-u[0],-u[1]],sd=x.sen==="out"?[-nin[0],-nin[1]]:nin;
     line(lay,H[0],H[1],H[0]+sd[0]*l,H[1]+sd[1]*l);
     const a0=Math.atan2(dw[1],dw[0])*180/Math.PI,a1=Math.atan2(sd[1],sd[0])*180/Math.PI,ccw=((a1-a0+360)%360)<180,m=v=>((v%360)+360)%360;
     arc(lay,H[0],H[1],l,ccw?m(a0):m(a1),ccw?m(a0+90):m(a1+90))}
@@ -881,14 +902,14 @@ function gerarDae(){
   ear(P).forEach(tr=>{const v=tr.map(i=>[P[i][0],P[i][1],0]);add("piso",v);add("piso",[v[0],v[2],v[1]])});
   for(let k=0;k<N;k++){const {A,B,L:Lg,u}=paredeVet(P,k),nin=normalIn(P,u),no=[-nin[0],-nin[1]],T=TW[k];
    const nbv=vizInfo(SS,z,k,esp),pulaSolido=!!nbv&&SS.indexOf(nbv.o)<SS.indexOf(z);
-   const mk=(x,s0,s1)=>({s0:Math.max(0,s0),s1:Math.min(Lg,s1),z0:x.t==="porta"?0:n(x.p),z1:Math.min(H,(x.t==="porta"?0:n(x.p))+n(x.h)),t:x.t});
+   const mk=(x,s0,s1)=>({s0:Math.max(0,s0),s1:Math.min(Lg,s1),z0:isJ(x)?n(x.p):0,z1:Math.min(H,(isJ(x)?n(x.p):0)+n(x.h)),t:x.t});
    let itens=G.aber.filter(x=>Math.min(+x.w||0,N-1)===k).map(x=>mk(x,n(x.d),n(x.d)+n(x.l)));
    if(nbv&&!pulaSolido){const GN=nbv.o.G,NN=nbv.o.W.length;GN.aber.filter(x=>Math.min(+x.w||0,NN-1)===nbv.fk).forEach(x=>{const a0=(n(x.d)-nbv.t0)/nbv.sg,a1=(n(x.d)+n(x.l)-nbv.t0)/nbv.sg;itens.push(mk(x,Math.min(a0,a1),Math.max(a0,a1)))})}
    itens=itens.filter(x=>x.s1-x.s0>.01).sort((a_,b_)=>a_.s0-b_.s0);
    const pt=s=>[A[0]+u[0]*s,A[1]+u[1]*s],ex=(s,i)=>s<=1e-6?O[k]:s>=Lg-1e-6?O[(k+1)%N]:[pt(s)[0]+no[0]*T,pt(s)[1]+no[1]*T];
    let s=0;const seg=(s0,s1,z0,z1,mat)=>{if(!pulaSolido&&s1-s0>1e-4)prisma(mat||"parede",pt(s0),pt(s1),ex(s0),ex(s1),z0,z1)};
    for(const it of itens){if(it.s0<s)continue;seg(s,it.s0,0,H);seg(it.s0,it.s1,0,it.z0);seg(it.s0,it.s1,it.z1,H);
-    if(it.t==="janela"&&!pulaSolido){const a0=pt(it.s0),a1=pt(it.s1);const h=T/2;prisma("vidro",[a0[0]+no[0]*(h-.005),a0[1]+no[1]*(h-.005)],[a1[0]+no[0]*(h-.005),a1[1]+no[1]*(h-.005)],[a0[0]+no[0]*(h+.005),a0[1]+no[1]*(h+.005)],[a1[0]+no[0]*(h+.005),a1[1]+no[1]*(h+.005)],it.z0,it.z1)}
+    if(ABR[it.t]&&ABR[it.t].g==="j"&&!pulaSolido){const a0=pt(it.s0),a1=pt(it.s1);const h=T/2;prisma("vidro",[a0[0]+no[0]*(h-.005),a0[1]+no[1]*(h-.005)],[a1[0]+no[0]*(h-.005),a1[1]+no[1]*(h-.005)],[a0[0]+no[0]*(h+.005),a0[1]+no[1]*(h+.005)],[a1[0]+no[0]*(h+.005),a1[1]+no[1]*(h+.005)],it.z0,it.z1)}
     s=it.s1}
    seg(s,Lg,0,H);
    G.pts.filter(x=>!x.free&&Math.min(+x.w||0,N-1)===k).forEach(x=>{const d=Math.min(Math.max(n(x.d),0),Lg),al=n(x.alt),a0=pt(Math.max(0,d-.045)),a1=pt(Math.min(Lg,d+.045)),mat=x.t==="tomada"||x.t==="interruptor"?"tomada":x.t;
@@ -967,7 +988,7 @@ function plantaDesenha(){
  S.forEach(z=>{const O=ofertaPoligono(z.W,esp).map(X);g.beginPath();O.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill()});
  S.forEach(z=>{const sel=z.i===planSel,pts=z.W.map(X);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=card;g.fill();g.globalAlpha=sel?.3:.1;g.fillStyle=terra;g.fill();g.globalAlpha=1;if(sel){g.lineWidth=2;g.strokeStyle=terra;g.stroke()}});
  S.forEach(z=>{const c=cqx(z.a),N=z.W.length;(c.aber||[]).forEach(x=>{const k=Math.min(+x.w||0,N-1),A=z.W[k],B=z.W[(k+1)%N],L_=Math.hypot(B[0]-A[0],B[1]-A[1])||1,u=[(B[0]-A[0])/L_,(B[1]-A[1])/L_],d0=Math.min(n(x.d),L_),d1=Math.min(d0+n(x.l),L_),p=X([A[0]+u[0]*d0,A[1]+u[1]*d0]),q=X([A[0]+u[0]*d1,A[1]+u[1]*d1]);
-   g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineWidth=6;g.lineCap="butt";g.strokeStyle=x.t==="porta"?"#a4482f":"#2aa3b8";g.stroke()})});
+   g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineWidth=6;g.lineCap="butt";g.strokeStyle=ABR[x.t]?ABR[x.t].cor:"#888";g.stroke()})});
  g.font="500 11px DM Sans,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillStyle=mut;
  S.forEach(z=>{const N=z.W.length;for(let k=0;k<N;k++){const {A,B,L:Lg,u}=paredeVet(z.W,k);if(Lg*cv._tf.s<34)continue;const nn=normalIn(z.W,u),m=X([(A[0]+B[0])/2,(A[1]+B[1])/2]);g.save();g.translate(m[0]+nn[0]*10,m[1]-nn[1]*10);let ang=-Math.atan2(u[1],u[0]);if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI;g.rotate(ang);g.fillText(f2(Lg),0,0);g.restore()}});
  g.font="700 12px DM Sans,system-ui,sans-serif";g.fillStyle=ink;
